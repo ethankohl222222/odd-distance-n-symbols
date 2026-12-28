@@ -17,7 +17,7 @@ Parts (a), (b) and (c) are checked by Lean in [`lean/XorPower.lean`](lean/XorPow
 
 Section 7 is about odd n. There, Theorem 2 gives the exact growth rate for every odd prime power n, and a better lower bound for the other odd n. It is checked by Lean in [`lean/Odd.lean`](lean/Odd.lean), except for prime powers that are not primes.
 
-Section 8 settles length 4 for every odd n (Theorem 3: f(4, n) = 4n − 7). It has a written proof and a computer search for n = 5, but Lean does not check it.
+Section 8 settles length 4 for every odd n (Theorem 3: f(4, n) = 4n − 7). Lean checks it for every odd n ≥ 7 in [`lean/Length4.lean`](lean/Length4.lean). The case n = 5 rests on two complete computer searches.
 
 | On this page | In the Lean file |
 |---|---|
@@ -31,6 +31,10 @@ Section 8 settles length 4 for every odd n (Theorem 3: f(4, n) = 4n − 7). It h
 | (f) for primes q | `simplex_largest` |
 | (g) | `stack` |
 | (h) for primes Q | `odd_gain`, and `table_15`, …, `table_99` for the rows of the table in Section 7.4 |
+| Theorem 3 for odd n ≥ 7 | `length_four` (in `Length4.lean`) |
+| Lemma A | `lemmaA` |
+| Lemma 4 for ℓ = 4, lines in all four directions | `four_lines` |
+| Section 8.3, a direction without lines | `free_dir` |
 
 ---
 
@@ -241,7 +245,7 @@ The construction also gives concrete collections. For n = 15, the 67 strings of 
 
 Part (a) gives 4n − 7 strings, so we need to show that there are no more. Together with part (c) for multiples of 4 and a complete search for n = 6 (f(4, 6) = 17), this settles length 4 for every n ≥ 4 except n ≡ 2 (mod 4) with n ≥ 10.
 
-The proof combines a lemma about distance 1 (Section 8.2), which holds for every length, with counting for length 4 (Section 8.3).
+The proof combines a lemma about distance 1 (Section 8.2), which holds for every length, with counting for length 4 (Section 8.3). Lean checks the whole proof for n ≥ 7 (`length_four`).
 
 ### 8.1 Lines
 
@@ -270,33 +274,30 @@ summed over the original places j ≠ i. (In the string obtained from a string o
 
 Take one such block for each of the k directions. Their vectors d_B have the k × k Gram matrix with 0 on the diagonal and 1 elsewhere. Modulo 2 this matrix squares to the identity when k is even, and has the all-ones vector in its kernel and rank k − 1 when k is odd. ∎
 
+Lean checks the case ℓ = 4, k = 4 (`four_lines`) in the form of Section 7.1. Relative to a string b of S, take the vectors vᵢ of the other strings and the four vectors d_B. Each d_B has even blocks, product 0 with every vᵢ and with b̂, and product 1 with the other three. So the products with b̂, the vᵢ and the d_B still show which vectors a sum contains, all 2^(K+4) sums are different, and K + 4 ≤ 4(n − 1).
+
 So a collection with lines in all ℓ directions has at most ℓ(n − 2) + 2 strings for odd ℓ and ℓ(n − 2) + 1 for even ℓ. For ℓ ≡ 0, 1 (mod 4) this is the size of the collections in part (a), which do have lines in every direction. A collection that beats part (a) at these lengths must avoid lines in some direction.
 
 ### 8.3 Proof of Theorem 3
 
-Let ℓ = 4 and n odd. If S has lines in all four directions, Lemma 4 gives |S| ≤ 4(n − 1) + 1 − 4 = 4n − 7. So suppose some direction has no line.
+Let ℓ = 4 and n odd. If S has lines in all four directions, Lemma 4 gives |S| ≤ 4(n − 1) + 1 − 4 = 4n − 7. So suppose no line has direction p₀. We show |S| ≤ 3n, which is at most 4n − 7 when n ≥ 7.
 
-Strings from different blocks are at distance 3, so they agree in exactly one place. Let M be the set of directions of blocks with two or more strings, so |M| ≤ 3. For p ∈ M let s_p be the number of strings in such blocks with direction p, and let τ be the number of strings that form a block on their own (*single strings*). Then |S| = Σ_{p∈M} s_p + τ.
+Strings from different blocks are at distance 3, so they agree in exactly one place. For each place p, let s_p be the number of strings in blocks of direction p, so s_{p₀} = 0. Let τ be the number of strings that form a block on their own (*single strings*), and c_p the number of different symbols that single strings have at place p. Then |S| = Σ_p s_p + τ.
 
-Fix p ∈ M. By Lemma A, the symbols in A(B), for the blocks B of direction p, appear at place p only in B. In particular these sets are disjoint. Let r_p be the number of symbols that appear at place p in the other strings. Then s_p + r_p ≤ n, so
+Fix a place p. The strings of a block of direction p have different symbols at place p, and by Lemma A no string outside the block has one of them there. So the s_p symbols of these strings and the c_p symbols of single strings at place p are all different, and s_p + c_p ≤ n. Hence
 
-&nbsp;&nbsp;&nbsp;&nbsp;|S| ≤ |M| n − Σ_{p∈M} r_p + τ.
+&nbsp;&nbsp;&nbsp;&nbsp;|S| ≤ Σ_{p≠p₀} (n − c_p) + τ = 3n − Σ_{p≠p₀} c_p + τ,
 
-Any two single strings agree in exactly one place. Suppose four single strings have the same symbol at place q, and z is a single string with a different symbol there. The four agree pairwise only at q, so at every other place their symbols are distinct. Then z agrees with at most three of them, one per remaining place, but it has to agree with each of them once. So there are two cases.
+and it remains to show τ ≤ Σ_{p≠p₀} c_p.
 
-- (A) All single strings have the same symbol at some place q. Then at every other place their symbols are distinct, so τ ≤ n and r_p ≥ τ for p ∈ M ∖ {q}.
-- (B) At every place, each symbol is shared by at most three single strings. Then r_p ≥ ⌈τ/3⌉ for p ∈ M. Moreover a single string agrees with each other single string exactly once, and with at most two of them at each place, so τ ≤ 9.
+Any two single strings agree in exactly one place. Suppose four single strings have the same symbol at place q, and z is a single string with a different symbol there. The four agree pairwise only at q, so z agrees with at most one of them at each of the other three places. But z has to agree with each of the four once. So there are two cases.
 
-Putting these bounds into the inequality above:
+- (A) All single strings have the same symbol at some place q. Then they agree pairwise only at q, so at a place p ∉ {p₀, q} their symbols are all different, and c_p = τ.
+- (B) No symbol at any place is shared by four single strings. Then c_p ≥ τ/3 for every place p, and the three places p ≠ p₀ give Σ_{p≠p₀} c_p ≥ τ.
 
-| \|M\| | case (A) | case (B) |
-|---|---|---|
-| 3 | at most 3n − 2τ + τ ≤ 3n | at most 3n − 3⌈τ/3⌉ + τ ≤ 3n |
-| 2 | at most 2n | at most 2n − 2⌈τ/3⌉ + τ ≤ 2n + 3 |
-| 1 | at most n + τ ≤ 2n | at most n + 9 |
-| 0 | at most n | at most 9 |
+Either way |S| ≤ 3n. For n = 5, two complete searches ([`verify.py`](verify.py) and [`search/mc.c`](search/mc.c)) give f(4, 5) = 13 = 4 · 5 − 7. ∎
 
-For n ≥ 5 every entry is at most 3n, and 3n ≤ 4n − 7 when n ≥ 7. For n = 5, a complete search ([`verify.py`](verify.py)) gives f(4, 5) = 13 = 4 · 5 − 7. ∎
+The first version of this section split the second case by the number of directions with lines. The count above is shorter, and it is the one Lean checks.
 
 Lemma 4 is the only step that uses that n is odd. For n ≡ 2 (mod 4) and n ≥ 10, the counting still shows that a collection with 4n − 6 strings, the bound of part (b), would need lines in all four directions.
 

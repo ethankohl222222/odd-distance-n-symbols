@@ -1,9 +1,12 @@
 name = "xor-power"
 version = "1.0.0"
-defaultTargets = ["XorPower", "Odd"]
+defaultTargets = ["XorPower", "Odd", "Length4"]
 
 [[lean_lib]]
 name = "XorPower"
 
 [[lean_lib]]
 name = "Odd"
+
+[[lean_lib]]
+name = "Length4"
