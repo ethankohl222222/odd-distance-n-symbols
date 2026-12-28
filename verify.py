@@ -117,6 +117,90 @@ def large_n_steps(l, n):
     return rank(X) == len(S) and all(dot(v, x) == 0 for v in Z for x in X) and rank(Z) == 2 * l - 2
 
 
+# ------------------------------------------------- odd n: Section 7 of PROOF.md
+def factor_prime_power(q):
+    """(p, m) with q = p^m, or None."""
+    for p in range(2, q + 1):
+        if q % p == 0:
+            m, r = 0, q
+            while r % p == 0:
+                r //= p
+                m += 1
+            return (p, m) if r == 1 else None
+    return None
+
+
+def is_prime(q):
+    return q > 1 and all(q % k for k in range(2, int(q ** 0.5) + 1))
+
+
+def field(q):
+    """Addition and multiplication tables of the field with q elements (q = p or p^2 or p^3)."""
+    p, m = factor_prime_power(q)
+    if m == 1:
+        return ([[(a + b) % p for b in range(p)] for a in range(p)],
+                [[(a * b) % p for b in range(p)] for a in range(p)])
+    def has_root(f):  # a polynomial of degree 2 or 3 is irreducible iff it has no root
+        return any(sum(c * x ** i for i, c in enumerate(f)) % p == 0 for x in range(p))
+    mod = next(list(t) + [1] for t in product(range(p), repeat=m) if not has_root(list(t) + [1]))
+    digits = lambda x: [(x // p ** i) % p for i in range(m)]
+    number = lambda ds: sum(c * p ** i for i, c in enumerate(ds))
+    def mul(a, b):
+        res = [0] * (2 * m - 1)
+        for i, x in enumerate(digits(a)):
+            for j, y in enumerate(digits(b)):
+                res[i + j] = (res[i + j] + x * y) % p
+        for k in range(len(res) - 1, m - 1, -1):
+            c = res[k]
+            for t in range(m + 1):
+                res[k - m + t] = (res[k - m + t] - c * mod[t]) % p
+        return number(res[:m])
+    add = [[number([(u + v) % p for u, v in zip(digits(a), digits(b))]) for b in range(q)] for a in range(q)]
+    return add, [[mul(a, b) for b in range(q)] for a in range(q)]
+
+
+def simplex(q, k):
+    """The q-ary simplex code of dimension k: q^k strings of length (q^k - 1)/(q - 1)."""
+    add, mul = field(q)
+    assert all(any(mul[a][b] == 1 for b in range(q)) for a in range(1, q))  # it is a field
+    cols = [g for g in product(range(q), repeat=k) if any(g) and g[next(i for i in range(k) if g[i])] == 1]
+    code = []
+    for msg in product(range(q), repeat=k):
+        word = []
+        for g in cols:
+            v = 0
+            for a, b in zip(msg, g):
+                v = add[v][mul[a][b]]
+            word.append(v)
+        code.append(tuple(word))
+    return code
+
+
+def stack(outer, inner):
+    """Replace each symbol a of each outer string by the inner string number a."""
+    return [tuple(x for a in w for x in inner[a]) for w in outer]
+
+
+def all_odd_fast(S, n):
+    """All distances odd, using bit masks: the number of agreements is a popcount."""
+    l = len(S[0])
+    masks = [sum(1 << (n * i + a) for i, a in enumerate(w)) for w in S]
+    return len(set(S)) == len(S) and all((l - (masks[i] & masks[j]).bit_count()) % 2 == 1
+                                         for i in range(len(S)) for j in range(i + 1, len(S)))
+
+
+def smallest_c(n):
+    """Smallest c = 1 (mod 4) with c(n-2) + 2 prime (Section 7.4)."""
+    c = 5
+    while not is_prime(c * (n - 2) + 2):
+        c += 4
+    return c
+
+
+TABLE = {15: 5, 21: 5, 33: 5, 35: 5, 39: 17, 45: 9, 51: 9, 55: 9, 57: 5, 63: 5, 65: 5, 69: 5, 75: 5,
+         77: 9, 85: 33, 87: 17, 91: 21, 93: 5, 95: 5, 99: 5}
+
+
 # ------------------------------------------------------------------- checks
 def main():
     ok = True
@@ -144,6 +228,46 @@ def main():
            [2 * l + max(eps(l), 0) for l in range(1, 8)] == [4, 4, 6, 9, 12, 12, 14])
     report("large n: every step of Section 4 holds on the constructed collections",
            all(large_n_steps(l, n) for l, n in [(3, 9), (4, 9), (4, 10), (5, 9), (7, 10), (8, 9), (9, 10)]))
+
+    cases = [(3, 2), (3, 3), (3, 4), (5, 2), (5, 3), (7, 2), (7, 3), (9, 2), (9, 3), (11, 2), (13, 2),
+             (25, 2), (27, 2)]
+    good = True
+    for q, k in cases:
+        S = simplex(q, k)
+        l = (q ** k - 1) // (q - 1)
+        good &= (len(S) == q ** k == l * (q - 1) + 1 and len(set(S)) == len(S) and len(S[0]) == l
+                 and {d(x, y) for x, y in combinations(S, 2)} == {q ** (k - 1)})
+    report("simplex codes: q^k strings of length (q^k-1)/(q-1), all distances q^(k-1), meeting l(q-1)+1 "
+           "(q = 3, 5, 7, 9, 11, 13, 25, 27)", good)
+    good = True
+    for q, k in [(3, 3), (5, 2), (5, 3), (7, 2), (9, 2)]:
+        S = simplex(q, k)
+        for i, j in combinations(range(len(S[0])), 2):
+            counts = {}
+            for w in S:
+                counts[w[i], w[j]] = counts.get((w[i], w[j]), 0) + 1
+            good &= len(counts) == q * q and all(c % 2 == 1 for c in counts.values())
+    report("simplex codes meet the bound, and every pair of places shows every pair of symbols an odd "
+           "number of times (Section 8)", good)
+    inner = build(5, 15)
+    S = stack(simplex(67, 2), inner)
+    report("stacking: 67 strings of length 5 into the 67-ary simplex code gives 4489 strings of length 340 "
+           "over 15 symbols, all 10,073,316 distances odd (part (a) gives 4421)",
+           len(inner) == 67 and all_odd(inner) and len(S) == 4489 and len(S[0]) == 340
+           and max(max(w) for w in S) < 15 and all_odd_fast(S, 15) and 340 * 13 + eps(340) == 4421)
+    good = True
+    for n in range(15, 100, 2):
+        if factor_prime_power(n):
+            continue
+        c = smallest_c(n)
+        Q = c * (n - 2) + 2
+        inner = build(c, n)
+        good &= TABLE.get(n) == c and len(inner) == Q and is_prime(Q)
+        if n <= 35:
+            good &= all_odd_fast(inner, n)
+    good &= sorted(TABLE) == [n for n in range(15, 100, 2) if not factor_prime_power(n)]
+    report("table of Section 7.4: smallest c, Q = c(n-2)+2 prime, and part (a) gives exactly Q strings "
+           "of length c (all distances checked for n <= 35)", good)
     print("\nall checks passed" if ok else "\nSOME CHECKS FAILED")
     return ok
 

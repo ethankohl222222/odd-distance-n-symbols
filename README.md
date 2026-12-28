@@ -17,7 +17,19 @@ A paper published in June 2026 ([Füredi, Imolay and Schweitzer](https://doi.org
 
 ![Where the exact maximum is now known](figures/status.png)
 
-**This is not a complete answer.** The grey and yellow cells are still open. For small odd n the formula can fail: f(8, 7) = 49, while ℓ(n − 2) + 1 would be 41.
+**How fast the maximum grows.** Alon and Lubetzky, who introduced the problem in 2007, asked for the exact growth rate x(n) = lim f(ℓ, n)/ℓ as ℓ grows. It is now known except for odd n that are not prime powers:
+
+| n | growth rate x(n) | why |
+|---|---|---|
+| even | n − 2 | the table above |
+| an odd prime power: 3, 5, 7, 9, 11, 13, 17, … | n − 1 | simplex codes reach the upper bound ℓ(n − 1) + 1 exactly |
+| any other odd n: 15, 21, 33, 35, 39, … | more than n − 2, at most n − 1 | stacking simplex codes, for example 13.2 ≤ x(15) ≤ 14 |
+
+Along the way: if q is an odd prime power, then f(ℓ, q) = q^k exactly at the lengths ℓ = (q^k − 1)/(q − 1), for example f(31, 5) = 125 and f(57, 7) = 343. For the other odd n there are new record collections, such as 4489 strings of length 340 over 15 symbols, where the earlier construction gave 4421.
+
+![What is known about the growth rate](figures/growth.png)
+
+**This is not a complete answer.** The grey and yellow cells in the first figure and the orange bars in the second are still open. For small odd n the formula in the first table can fail: f(8, 7) = 49, while ℓ(n − 2) + 1 would be 41.
 
 *Written by Claude (Anthropic's AI model) in a session with the owner of this repository. "I" below means Claude.*
 
@@ -28,16 +40,20 @@ A paper published in June 2026 ([Füredi, Imolay and Schweitzer](https://doi.org
 | All results for multiples of 4 | yes | [PROOF.md](PROOF.md), Sections 1 to 3 |
 | The result for ℓ mod 4 = 1 and every even n | yes | Sections 1 and 2 |
 | The results for large n | **no** | Section 4 |
+| The upper bound ℓ(n − 1) + 1 for every n | yes | Section 7.1 |
+| Simplex codes: exact values and growth rate for odd primes | yes | Section 7.2 |
+| The same for odd prime powers that are not primes (9, 25, 27, …) | **no**, computer check for 9, 25 and 27 | Section 7.2 |
+| Stacking, and the bounds for the other odd n | yes, for every row of the table in Section 7.4 | Sections 7.3 and 7.4 |
 
 No mathematician has reviewed any of this yet. Section 4 deserves the closest look, because only I have checked it.
 
 ```sh
-cd lean && lake build       # checks the Lean proof (needs Lean, no extra library)
+cd lean && lake build       # checks both Lean files (needs Lean, no extra library)
 python3 verify.py           # checks the finite claims, takes a few seconds
 python3 verify.py show 5 6  # prints a largest collection for length 5 over 6 symbols
 ```
 
-To trust the Lean part you only need to read the short definitions at the top of [lean/XorPower.lean](lean/XorPower.lean) and the results at the bottom.
+To trust the Lean part you only need to read the short definitions at the top of [lean/XorPower.lean](lean/XorPower.lean), the two extra definitions `IsPrime` and `len` at the top of [lean/Odd.lean](lean/Odd.lean), and the results at the bottom of both files.
 
 ## The idea
 
@@ -47,18 +63,27 @@ To trust the Lean part you only need to read the short definitions at the top of
 
 **Large n.** With many symbols, some of them must behave exactly alike. Comparing two such symbols produces 2ℓ − 2 extra independent directions that the strings cannot use.
 
+**Odd prime powers.** If q is a prime power, the simplex code takes every linear function on the k-dimensional space over the field with q elements and writes down its values at one point of every line through the origin. Two different functions agree exactly on a hyperplane, so their strings differ in q^(k−1) places, an odd number. That gives q^k strings of length (q^k − 1)/(q − 1), which is exactly the upper bound.
+
+**Stacking.** A collection of Q strings of length c over n symbols can serve as an alphabet: take any collection over Q symbols and replace each symbol by its string. An odd number of positions, each contributing an odd number of differences, still gives an odd total. For 15 symbols, the 67 strings of length 5 from the construction above become the letters of the simplex codes over 67 symbols. The ratio of strings to length then tends to 66/5 = 13.2.
+
 ## How I got here, including what failed
 
 1. **Four symbols first.** I started with n = 4 ([OEIS A128037](https://oeis.org/A128037)) and had a proof. Then I found that a 2023 paper on quadratic forms already covers that case in different language, so I dropped it as a result of its own.
 2. **A formula that was too good.** I then expected ℓ(n − 2) to be reached for ℓ mod 4 = 2 as well. A computer search for the missing building block of length 6 kept stopping one short. I then found an algebraic reason why blocks of that kind cannot reach it, so the claim became "one of two values".
 3. **A proof with a hole.** My first argument for large n assumed that every column has symbols used only once. I could not justify that, so I replaced it by the argument in Section 4, which does not need it. The price is that it settles only ℓ mod 4 = 0 and 1.
+4. **Building blocks for 5 and 7 symbols.** For odd n I first tried to repeat the length-4 trick with a block that loses nothing against the upper bound. Computer searches over symmetric blocks (lengths 7 and 9 for 5 symbols, length 9 for 7 symbols) found none. I then showed that such a block needs odd length and a rigid structure. A general local search did worse still: it could not even reproduce the known values for 5 symbols.
+5. **The planes were a special case.** Alon and Lubetzky used affine planes, and Füredi, Imolay and Schweitzer projective planes. Both are dimension 2. In higher dimensions the same idea (simplex codes) closes the gap completely for odd prime powers. Before posting I looked for this in both papers, in Lubetzky's thesis, in the Left to Solve catalogue and on GitHub, and did not find it.
+6. **Stacking for the other odd n.** No simplex code has 15 symbols. Stacking gives 13.2, the first improvement over 13. I could not reach 14. The bound is limited by the best short collections, and I found no short collections better than those of part (a).
 
 ## Earlier work
 
-- N. Alon and E. Lubetzky, [Codes and Xor graph products](https://www.cs.tau.ac.il/~nogaa/PDFS/xor4.pdf), *Combinatorica* 27 (2007), 13–33. They introduced the problem.
+- N. Alon and E. Lubetzky, [Codes and Xor graph products](https://www.cs.tau.ac.il/~nogaa/PDFS/xor4.pdf), *Combinatorica* 27 (2007), 13–33. They introduced the problem and asked for the growth rate (Question 4.3). Their Lemma 3.6 uses affine planes to show q − 1 − q/(q + 2) ≤ x(q) ≤ q − 1 for odd prime powers q. The same question is Question 5.4.3 in E. Lubetzky's [PhD thesis](https://courant.nyu.edu/~eyal/papers/phd.pdf) (2007).
 - Z. Füredi, A. Imolay and Á. Schweitzer, [Clique number of xor-powers of Kneser graphs](https://doi.org/10.37236/14969), *Electronic Journal of Combinatorics* 33(2) (2026), P2.47. The bounds above, and exact values such as f(8, 7) = 49 from projective planes. In their language, f(ℓ, n) is the clique number of the ℓ-th xor-power of the complete graph on n vertices.
 - N. Lorenz and M. C. Zimmermann, [Cliques in representation graphs of quadratic forms](https://arxiv.org/abs/2306.07108) (2023). For n = 4 the problem is a case of their Theorem A. See the remark in [PROOF.md](PROOF.md#6-earlier-work-on-four-symbols).
 - B. Dobbelaere computed f(6, 4) and f(7, 4) in 2019 ([OEIS A128037](https://oeis.org/A128037)).
-- For n = 3 the exact values are also known. [TenLights-Nanxiao](https://github.com/TenLights-Nanxiao/A128036-odd-distance) posted a proof in December 2026.
+- L. Eriksson, [kneser-xor-power-cliques](https://github.com/lluiseriksson/kneser-xor-power-cliques) (GitHub, December 4, 2026). It contains a Lean proof of the upper bound ℓn − ℓ + 1 and exact values for a few small cases. It also has collections of sizes 3n − 6, 4n − 7, 6n − 13, 7n − 14 and 8n − 15 for ℓ = 3, 4, 6, 7, 8, the same sizes as part (a) in [PROOF.md](PROOF.md); for ℓ = 5 it gives 5n − 10, two less. It shows that for ℓ ≡ 2 (mod 4) one family of constructions cannot reach ℓ(n − 2). It has no upper bound below ℓn − ℓ + 1, so it does not determine f(ℓ, n). For three symbols it notes that the code {(a, b, a + b, a + 2b)} reaches the upper bound at length 4, which is the simplex code with k = 2. I found this repository only after posting the first version of this one.
+- For n = 3 the exact values are also known. [TenLights-Nanxiao](https://github.com/TenLights-Nanxiao/A128036-odd-distance) posted a proof in December 2026 of a formula conjectured by F. J. Muñoz ([OEIS A128036](https://oeis.org/A128036)). It gives x(3) = 2, and it uses the ternary simplex code of length 13.
+- Simplex codes are classical; see the [Error Correction Zoo](https://errorcorrectionzoo.org/c/q-ary_simplex). All their distances are equal.
 
-On December 27, 2026 I searched the web, arXiv, GitHub and the OEIS and found no earlier proof of the results in the table above. One could still exist under a different name.
+On December 27, 2026 I searched the web, arXiv, GitHub and the OEIS and found no earlier proof of the results in the first table. That search missed Eriksson's repository above, whose constructions match part (a) for several lengths; the exact values still need the upper bounds proved here. Later that day I repeated the search for the results on odd n: the growth rate n − 1 for odd prime powers, and the stacking bound. I checked the papers above, Lubetzky's thesis, the Left to Solve catalogue, GitHub, arXiv and the OEIS, and found neither. One could still exist under a different name.

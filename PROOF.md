@@ -15,6 +15,8 @@ So f(ℓ, n) = ℓ(n − 2) + ε(ℓ) in these cases: ℓ ≡ 1 with n ≥ 4 eve
 
 Parts (a), (b) and (c) are checked by Lean in [`lean/XorPower.lean`](lean/XorPower.lean). Part (d) is not.
 
+Section 7 is about odd n. There, Theorem 2 gives the exact growth rate for every odd prime power n, and a better lower bound for the other odd n. It is checked by Lean in [`lean/Odd.lean`](lean/Odd.lean), except for prime powers that are not primes.
+
 | On this page | In the Lean file |
 |---|---|
 | (a) | `lower`, `lower_two` |
@@ -23,6 +25,10 @@ Parts (a), (b) and (c) are checked by Lean in [`lean/XorPower.lean`](lean/XorPow
 | exact values for multiples of 4 | `main`, `remainder_two` |
 | exact values for ℓ ≡ 1 and even n | `remainder_one` |
 | n = 4, every ℓ | `four_symbols` |
+| (e) | `upper_all` (in `Odd.lean`) |
+| (f) for primes q | `simplex_largest` |
+| (g) | `stack` |
+| (h) for primes Q | `odd_gain`, and `table_15`, …, `table_99` for the rows of the table in Section 7.4 |
 
 ---
 
@@ -48,6 +54,8 @@ is an odd collection of length ℓ + 4. Two strings of the first kind are at dis
 | 6 | 021022, 210120, 022221, 122200, 002210 and \*01200, 2\*0120, 12\*222, 202\*12, 1000\*1, 20121\* with \* ≥ 3 | 6(n − 3) + 5 = 6(n − 2) − 1 |
 
 Applying the step repeatedly gives (a). ∎
+
+Collections of the same sizes for ℓ = 3, 4, 6, 7 and 8, built differently, appear in L. Eriksson's repository [kneser-xor-power-cliques](https://github.com/lluiseriksson/kneser-xor-power-cliques) (December 2026). For ℓ = 5 it gives 5n − 10.
 
 For n = 4 and ℓ ≡ 2 one can start from 00, 01, 02, 03 instead and gets 2ℓ strings.
 
@@ -149,8 +157,89 @@ For n = 4, identify the symbols with the elements of the field with four element
 
 ---
 
-## 7. What is still open
+## 7. Odd numbers of symbols
+
+Alon and Lubetzky proved that the growth rate x(n) = lim f(ℓ, n)/ℓ (ℓ → ∞) exists, and asked for its exact value for n ≥ 3 (Question 4.3 in [their paper](https://www.cs.tau.ac.il/~nogaa/PDFS/xor4.pdf)). Parts (a) and (b) give x(n) = n − 2 for every even n. This section is about odd n.
+
+> **Theorem 2.**
+>
+> - **(e)** f(ℓ, n) ≤ ℓ(n − 1) + 1 for all n ≥ 1 and ℓ ≥ 0.
+> - **(f)** If q is an odd prime power and k ≥ 1, then f((q^k − 1)/(q − 1), q) = q^k. Hence x(q) = q − 1.
+> - **(g)** If Q ≤ f(c, n), then f(cL, n) ≥ f(L, Q) for every L. Hence x(n) ≥ x(Q)/c.
+> - **(h)** Let n ≥ 3 be odd. If c ≡ 1 (mod 4) and Q = c(n − 2) + 2 is a prime power, then x(n) ≥ n − 2 + 1/c. Such a c always exists, so x(n) > n − 2 for every odd n.
+
+Together with x(n) = n − 2 for even n, this answers the question of Alon and Lubetzky for every n except the odd n that are not prime powers (15, 21, 33, 35, 39, 45, …). For those, n − 2 < x(n) ≤ n − 1.
+
+Part (e) is due to Füredi, Imolay and Schweitzer (Theorem 9 in the journal version, Theorem 3.1 on arXiv). A short proof is included below because Lean checks it in this form. For q = 3, part (f) also follows from the exact values of f(ℓ, 3) mentioned in the README.
+
+### 7.1 The upper bound (e)
+
+Let b, x₁, …, x_K be an odd collection, with vectors vᵢ = xᵢ + b as in Section 2, and let b̂ be the vector of b itself: a single 1 in each block, at the position of its symbol. Counting place by place, vᵢ·b̂ ≡ d(xᵢ, b) ≡ 1. Recall that vᵢ·vⱼ = 1 for i ≠ j and vᵢ·vᵢ = 0.
+
+For T ⊂ {1, …, K}, the product of Σ_{i∈T} vᵢ with b̂ is |T| modulo 2, and its product with vᵢ is |T| if i ∉ T and |T| − 1 if i ∈ T. So the products determine T, and the 2^K sums are all different. They all have even blocks, and there are 2^(ℓ(n−1)) such vectors. Hence K ≤ ℓ(n − 1), and the collection has at most ℓ(n − 1) + 1 strings. ∎
+
+Unlike Lemma 1, this needs neither n nor K to be even. Eriksson's repository mentioned in Section 1 contains a different Lean proof of (e).
+
+### 7.2 Simplex codes (f)
+
+Let F be the field with q elements, q odd. Pick one non-zero vector on each line through the origin of F^k. These are ℓ = (q^k − 1)/(q − 1) vectors g₁, …, g_ℓ. For every m ∈ F^k take the string (m·g₁, …, m·g_ℓ), which gives q^k strings.
+
+Two strings from m ≠ m′ agree at place j exactly when (m − m′)·gⱼ = 0, that is, when gⱼ lies in a fixed hyperplane. That hyperplane contains (q^(k−1) − 1)/(q − 1) of the lines, so the two strings differ in ℓ − (q^(k−1) − 1)/(q − 1) = q^(k−1) places. This number is odd.
+
+So f(ℓ, q) ≥ q^k = ℓ(q − 1) + 1, which equals the bound (e). Letting k grow gives x(q) ≥ q − 1, and (e) gives x(q) ≤ q − 1. ∎
+
+These strings form the q-ary simplex code of dimension k, a classical code in which all distances are equal. For k = 2 they are the projective-plane examples: Alon and Lubetzky used affine planes to show x(q) ≥ q − 1 − q/(q + 2), and Füredi, Imolay and Schweitzer noted that projective planes reach (e). Eriksson's repository notes the case q = 3, k = 2. In Lean, the code is built over the integers modulo a prime p by induction on k, and two code words are shown to differ in exactly p^(k−1) places.
+
+### 7.3 Stacking (g)
+
+Let w₁, …, w_Q be an odd collection of length c over n symbols, and S an odd collection of length L over Q symbols. In every string of S, replace each symbol a by the string w_a. Take two strings of S. Where they agree, the replacements are equal. Where they differ, the replacements differ in an odd number of places, and there is an odd number of such positions. A sum of an odd number of odd numbers is odd, so the new strings form an odd collection of length cL with |S| strings. ∎
+
+The growth rate bound follows because f(L, Q)/(cL) tends to x(Q)/c.
+
+### 7.4 Odd n that are not prime powers (h)
+
+By (a), f(c, n) ≥ c(n − 2) + 2 if c ≡ 1 (mod 4). If Q = c(n − 2) + 2 is a prime power, then (f) and (g) give x(n) ≥ x(Q)/c = (Q − 1)/c = n − 2 + 1/c.
+
+Write c = 4j + 1. Then Q = 4(n − 2)j + n, and gcd(4(n − 2), n) = 1 because n is odd. By Dirichlet's theorem this progression contains a prime. ∎
+
+The smallest such c gives these bounds (every Q here is prime):
+
+| n | c | Q | x(n) is at least | x(n) is at most |
+|---|---|---|---|---|
+| 15 | 5 | 67 | 13.2 | 14 |
+| 21 | 5 | 97 | 19.2 | 20 |
+| 33 | 5 | 157 | 31.2 | 32 |
+| 35 | 5 | 167 | 33.2 | 34 |
+| 39 | 17 | 631 | 37 + 1/17 | 38 |
+| 45 | 9 | 389 | 43 + 1/9 | 44 |
+| 51 | 9 | 443 | 49 + 1/9 | 50 |
+| 55 | 9 | 479 | 53 + 1/9 | 54 |
+| 57 | 5 | 277 | 55.2 | 56 |
+| 63 | 5 | 307 | 61.2 | 62 |
+| 65 | 5 | 317 | 63.2 | 64 |
+| 69 | 5 | 337 | 67.2 | 68 |
+| 75 | 5 | 367 | 73.2 | 74 |
+| 77 | 9 | 677 | 75 + 1/9 | 76 |
+| 85 | 33 | 2741 | 83 + 1/33 | 84 |
+| 87 | 17 | 1447 | 85 + 1/17 | 86 |
+| 91 | 21 | 1871 | 89 + 1/21 | 90 |
+| 93 | 5 | 457 | 91.2 | 92 |
+| 95 | 5 | 467 | 93.2 | 94 |
+| 99 | 5 | 487 | 97.2 | 98 |
+
+Before this, the best lower bound for these n was n − 2, from (a) or from Füredi, Imolay and Schweitzer.
+
+The construction also gives concrete collections. For n = 15, the 67 strings of length 5 from (a), put into the simplex code over 67 symbols with k = 2, give 4489 strings of length 340. Part (a) gives 4421 at this length and the upper bound is 4761. [`verify.py`](verify.py) checks all 10,073,316 pairs.
+
+---
+
+## 8. What is still open
 
 - ℓ ≡ 2 (mod 4), ℓ ≥ 6, n ≥ 8 a multiple of 4: is the maximum ℓ(n − 2) − 1 or ℓ(n − 2)?
 - ℓ ≡ 2 or 3 (mod 4) and large n that is not a multiple of 4: Section 4 leaves three possible values each.
-- Small n, above all odd n, where other constructions can be larger. If ℓ is even and n = ℓ − 1 is a power of an odd prime, projective planes give (ℓ − 1)² strings, as Füredi, Imolay and Schweitzer point out.
+- Odd n that are not prime powers: is x(n) = n − 1? By Section 7.3 it would be enough to find, for longer and longer lengths c, collections of c(n − 1) − o(c) strings. Stacking alone cannot do this, because it keeps the ratio of the inner collection.
+- When is the bound (e) reached? Let n be odd and suppose some collection has ℓ(n − 1) + 1 strings. Then for any two places i ≠ j and any symbols a, b, the number of strings with a at place i and b at place j is odd. In particular there are at least n² strings, so ℓ ≥ n + 1. For ℓ = n + 1 every such number is exactly 1, which makes the collection a projective plane of order n. So f(16, 15) = 225 holds exactly when a projective plane of order 15 exists, which nobody knows.
+
+  *Proof.* Let ℓ be odd. (For even ℓ, first add a place where every string has the same symbol. This changes no distance and keeps the count.) Let M be the matrix whose rows are the vectors of the strings. Then MMᵀ = I modulo 2, so P = MᵀM is the orthogonal projection onto the row space W. W lies in the space U of vectors whose blocks all have the same parity, and dim U = ℓ(n − 1) + 1 = dim W, so W = U. Its orthogonal complement is spanned by the vectors 1ᵢ + 1ⱼ. The vector e(j, b) splits as (e(j, b) + Σ_{i≠j} 1ᵢ) + Σ_{i≠j} 1ᵢ. The first part is in U because n is odd, and the second is orthogonal to U because ℓ − 1 is even. So P e(j, b) = e(j, b) + Σ_{i≠j} 1ᵢ. Its entry at (i, a) with i ≠ j is 1, and that entry is the number of strings with a at place i and b at place j, modulo 2. ∎
+
+- Exact values for odd n away from the simplex lengths. Sections 1–4 do not settle them, and for small lengths other constructions can be larger: f(8, 7) = 49 from a projective plane, while (a) gives 41.
