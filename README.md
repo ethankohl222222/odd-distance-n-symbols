@@ -4,18 +4,18 @@
 
 A paper published in June 2026 ([Füredi, Imolay and Schweitzer](https://doi.org/10.37236/14969)) proves ℓn − 2ℓ − 1 ≤ f(ℓ, n) ≤ ℓn − ℓ + 1 for ℓ ≥ 3 and says that finding the exact value is still open.
 
-**What is proved here.** The answer is ℓ(n − 2) plus a small correction that depends only on ℓ mod 4:
+**What is proved here.** For an even number of symbols, the answer is ℓ(n − 2) plus a small correction:
 
-| ℓ mod 4 | f(ℓ, n) | proved for |
+| ℓ mod 4 | n = 8, 12, 16, … | n = 6, 10, 14, … |
 |---|---|---|
-| 1 | ℓ(n − 2) + 2 | every even n ≥ 4, and every large n |
-| 0 | ℓ(n − 2) + 1 | every multiple of 4, and every large n |
-| 3 | ℓ(n − 2) | every multiple of 4 |
-| 2 | ℓ(n − 2) − 1 or ℓ(n − 2) | every multiple of 4, for ℓ ≥ 6 |
+| 0 | ℓ(n − 2) + 1 | ℓ(n − 2) + 1 |
+| 1 | ℓ(n − 2) + 2 | ℓ(n − 2) + 2 |
+| 2 | ℓ(n − 2) − 1, for ℓ ≥ 6 | ℓ(n − 2) + 1, from length L(n) on |
+| 3 | ℓ(n − 2) | ℓ(n − 2) + 2, from length L(n) on |
 
-"Large" means n > ℓ² · 4^(ℓ−1). For the last two rows, f(ℓ, n) is also known within a range of 2 for every large n.
+So for n = 8, 12, 16, … the formula is complete: it holds at every length except 2. For n = 6, 10, 14, … it says +1 for even and +2 for odd lengths, once the strings are long enough. L(n) = n when n − 1 is a prime power (n = 6, 10, 14, 18, 26, 30, …). It exists for every n by Dirichlet's theorem on primes, but can be larger: L(22) = 510. Six symbols are settled at every length ([PROOF.md](PROOF.md#9-even-n-the-remaining-cases), Section 9). For n = 4 the values were already known ([OEIS A128037](https://oeis.org/A128037)).
 
-**Length 4** is now settled for every odd n too: f(4, n) = 4n − 7 for all odd n ≥ 5, including counts that are not prime powers such as 15 and 21 ([PROOF.md](PROOF.md#8-length-4-for-odd-n), Section 8). Lean checks this for every odd n ≥ 5.
+For odd n, rows 0 and 1 also hold once n > ℓ² · 4^(ℓ−1) (Section 4). **Length 4** is settled for every n ≥ 5: f(4, n) = 4n − 7, including counts that are not prime powers such as 15 and 21 ([PROOF.md](PROOF.md#8-length-4-for-odd-n), Section 8).
 
 ![Where the exact maximum is now known](figures/status.png)
 
@@ -47,18 +47,20 @@ Along the way: if q is an odd prime power, then f(ℓ, q) = q^k exactly at the l
 | The same for odd prime powers that are not primes (9, 25, 27, …) | **no**, computer check for 9, 25 and 27 | Section 7.2 |
 | Stacking, and the bounds for the other odd n | yes, for every row of the table in Section 7.4 | Sections 7.3 and 7.4 |
 | Length 4 for odd n | yes | Section 8 |
+| Even n: the bound ℓ(n − 2) + 1 for even ℓ, and ℓ(n − 2) − 1 for ℓ ≡ 2 when n ≥ 8 is a multiple of 4 | yes | Sections 9.1 and 9.2 |
+| Even n: n = 6, 10, 14, … from length L(n) on | yes when q in Section 9.3 is a prime; computer check of the planes for q = 9 and 25 | Section 9.3 |
 
 No mathematician has reviewed any of this yet. Section 4 deserves the closest look, because only I have checked it.
 
 ```sh
-cd lean && lake build       # checks the three Lean files (needs Lean, no extra library)
-python3 verify.py           # checks the finite claims, takes under a minute
+cd lean && lake build       # checks the four Lean files (needs Lean, no extra library)
+python3 verify.py           # checks the finite claims, takes about a minute
 python3 verify.py show 5 6  # prints a largest collection for length 5 over 6 symbols
 gcc -O3 -o mc search/mc.c && ./mc 5 5   # complete search: f(5, 5) = 17, about two minutes
 ./mc 4 5                    # complete search: f(4, 5) = 13, instant
 ```
 
-To trust the Lean part you only need to read the short definitions at the top of [lean/XorPower.lean](lean/XorPower.lean), the two extra definitions `IsPrime` and `len` at the top of [lean/Odd.lean](lean/Odd.lean), and the results at the bottom of each file. The length-4 result, `length_four` at the bottom of [lean/Length4.lean](lean/Length4.lean), uses only the definitions in `XorPower.lean`.
+To trust the Lean part you only need to read the short definitions at the top of [lean/XorPower.lean](lean/XorPower.lean), the two extra definitions `IsPrime` and `len` at the top of [lean/Odd.lean](lean/Odd.lean), and the results at the bottom of each file. The length-4 result, `length_four` at the bottom of [lean/Length4.lean](lean/Length4.lean), uses only the definitions in `XorPower.lean`. So do the results for even n at the bottom of [lean/Even.lean](lean/Even.lean): `upper_even_length`, `multiple_of_four`, `two_mod_four` (which also uses `IsPrime`) and `six_symbols`.
 
 ## The idea
 
@@ -74,6 +76,8 @@ To trust the Lean part you only need to read the short definitions at the top of
 
 **Length 4.** Call two strings at distance 1 a *line*. The construction above has lines in every direction. A line in direction i lets you write a new symbol at place i and still have an odd collection, and these extra strings give vectors that the collection cannot use. Lines in k directions lower the upper bound by k, or by k − 1 if k is odd. With lines in every direction, that is exactly the gap between the construction and the old upper bound for lengths 0 and 1 mod 4. At length 4, a short count shows that a collection without lines in some direction is small.
 
+**Even n, the rest.** Two facts pull against each other. Counting agreements with one string b shows that, at even length and with an even number of strings, some place has b's symbol an even number of times. On the other hand, in a collection one string short of the bound (or, for multiples of 4, three short), every symbol must occur an odd number of times. Otherwise the pairs of symbols at that place give new vectors with product 1 with each other and 0 with the strings, and there is no room for them. That gives the bound ℓ(n − 2) + 1 at even length, and ℓ(n − 2) − 1 at length 2 mod 4 when n is a multiple of 4. For n = 6, 10, 14, … the bound is reached: take a projective plane over n − 1 symbols and leave the n-th symbol unused. The unused symbol written everywhere is at even distance from every string, so the plane can be glued onto shorter collections like the gadget, and that gives every longer length.
+
 ## How I got here, including what failed
 
 1. **Four symbols first.** I started with n = 4 ([OEIS A128037](https://oeis.org/A128037)) and had a proof. Then I found that a 2023 paper on quadratic forms already covers that case in different language, so I dropped it as a result of its own.
@@ -84,6 +88,7 @@ To trust the Lean part you only need to read the short definitions at the top of
 6. **Stacking for the other odd n.** No simplex code has 15 symbols. Stacking gives 13.2, the first improvement over 13. I could not reach 14. The bound is limited by the best short collections, and I found no short collections better than those of part (a).
 7. **Why I stopped short of 15 symbols.** Beating 13.2 needs collections over 15 symbols of length 16 or more that beat part (a). At length 16 the best possible one exists exactly when a projective plane of order 15 does, which nobody knows. Merging two of the 16 symbols in the simplex codes over the field with 16 elements does not help either: for dimension 3 or more, an odd collection inside such a code has at most half of its strings. So I turned to short lengths, where I could prove something: length 4 is settled for every odd n (Section 8). The same method does not settle length 5, because a collection of length 5 over 5 symbols can have 16 strings without a single line.
 8. **Checking length 4 in Lean.** The first version of Section 8 had only a written proof. While writing the Lean proof I found a shorter count for collections without lines in some direction, but it gave only 3n strings, so n = 5 still rested on the computer searches. Counting the symbols of one line as well gives 3n − 2, and Lean now covers every odd n ≥ 5.
+9. **Finishing even n.** The owner of this repository asked whether there is a formula for all values. For odd n none is in reach, because at length n + 1 it would decide whether projective planes of order n exist. For even n I first looked for a building block of length 7 over 6 symbols that could be used like the gadget. Local searches stalled, and exhaustive searches over symmetric candidates found none. While testing the linear algebra on actual collections, I noticed that in the larger ones every symbol occurred an odd number of times. Turning that into a proof gave the two upper bounds of Section 9. The constructions for n = 6, 10, 14, … came from a search over 6 symbols that returned 25 strings of length 6, where I expected at most 23: a projective plane over 5 symbols with the sixth symbol unused.
 
 ## Earlier work
 
@@ -95,4 +100,4 @@ To trust the Lean part you only need to read the short definitions at the top of
 - For n = 3 the exact values are also known. [TenLights-Nanxiao](https://github.com/TenLights-Nanxiao/A128036-odd-distance) posted a proof in December 2026 of a formula conjectured by F. J. Muñoz ([OEIS A128036](https://oeis.org/A128036)). It gives x(3) = 2, and it uses the ternary simplex code of length 13.
 - Simplex codes are classical; see the [Error Correction Zoo](https://errorcorrectionzoo.org/c/q-ary_simplex). All their distances are equal.
 
-On December 27, 2026 I searched the web, arXiv, GitHub and the OEIS and found no earlier proof of the results in the first table. On December 28 I searched again for the length-4 result and found only the matching construction (in part (a), and in Eriksson's repository), not the upper bound. A last search before adding its Lean proof found nothing new. That search missed Eriksson's repository above, whose constructions match part (a) for several lengths; the exact values still need the upper bounds proved here. Later that day I repeated the search for the results on odd n: the growth rate n − 1 for odd prime powers, and the stacking bound. I checked the papers above, Lubetzky's thesis, the Left to Solve catalogue, GitHub, arXiv and the OEIS, and found neither. One could still exist under a different name.
+On December 27, 2026 I searched the web, arXiv, GitHub and the OEIS and found no earlier proof of the results in the first table. On December 28 I searched again for the length-4 result and found only the matching construction (in part (a), and in Eriksson's repository), not the upper bound. A last search before adding its Lean proof found nothing new. On December 28 I also searched for the results of Section 9 (the bounds for even n and the planes with a spare symbol) on the web and GitHub and found nothing. Füredi, Imolay and Schweitzer use projective planes for odd n; leaving one symbol unused gives the value at length n for even n, but I found no upper bound or extension to longer lengths. That search missed Eriksson's repository above, whose constructions match part (a) for several lengths; the exact values still need the upper bounds proved here. Later that day I repeated the search for the results on odd n: the growth rate n − 1 for odd prime powers, and the stacking bound. I checked the papers above, Lubetzky's thesis, the Left to Solve catalogue, GitHub, arXiv and the OEIS, and found neither. One could still exist under a different name.

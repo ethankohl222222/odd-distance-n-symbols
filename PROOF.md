@@ -11,13 +11,15 @@ Strings have length ℓ over the symbols 0, 1, …, n − 1. The distance d(x, y
 > - **(c)** If n is a multiple of 4, then f(ℓ, n) ≤ ℓ(n − 2) + 1 for ℓ ≡ 0 and f(ℓ, n) ≤ ℓ(n − 2) for ℓ ≡ 2, 3 (mod 4).
 > - **(d)** If ℓ ≥ 3 and n > ℓ² · 4^(ℓ−1), then f(ℓ, n) ≤ ℓ(n − 2) + 2 for odd ℓ and f(ℓ, n) ≤ ℓ(n − 2) + 1 for even ℓ.
 
-So f(ℓ, n) = ℓ(n − 2) + ε(ℓ) in these cases: ℓ ≡ 1 with n ≥ 4 even or n large, ℓ ≡ 0 with n a multiple of 4 or n large, and ℓ ≡ 3 with n a multiple of 4.
+So f(ℓ, n) = ℓ(n − 2) + ε(ℓ) in these cases: ℓ ≡ 1 with n ≥ 4 even or n large, ℓ ≡ 0 with n a multiple of 4 or n large, and ℓ ≡ 3 with n a multiple of 4. Section 9 (Theorem 4) adds ℓ ≡ 0 with every even n, and ℓ ≡ 2 with n ≥ 8 a multiple of 4. So for n = 8, 12, 16, … the formula holds at every length except 2. For n = 6, 10, 14, … long strings follow a different formula, ℓ(n − 2) + 1 for even ℓ and ℓ(n − 2) + 2 for odd ℓ.
 
 Parts (a), (b) and (c) are checked by Lean in [`lean/XorPower.lean`](lean/XorPower.lean). Part (d) is not.
 
 Section 7 is about odd n. There, Theorem 2 gives the exact growth rate for every odd prime power n, and a better lower bound for the other odd n. It is checked by Lean in [`lean/Odd.lean`](lean/Odd.lean), except for prime powers that are not primes.
 
 Section 8 settles length 4 for every odd n (Theorem 3: f(4, n) = 4n − 7). Lean checks it for every odd n ≥ 5 in [`lean/Length4.lean`](lean/Length4.lean).
+
+Section 9 settles the remaining cases for even n as far as described above (Theorem 4). Lean checks it in [`lean/Even.lean`](lean/Even.lean), except the planes over 9 and 25 elements, which [`verify.py`](verify.py) checks.
 
 | On this page | In the Lean file |
 |---|---|
@@ -35,6 +37,10 @@ Section 8 settles length 4 for every odd n (Theorem 3: f(4, n) = 4n − 7). Lean
 | Lemma A | `lemmaA` |
 | Lemma 4 for ℓ = 4, lines in all four directions | `four_lines` |
 | Section 8.3, a direction without lines | `free_dir` (some line exists), `no_lines` (no line at all) |
+| Theorem 4 (i) | `upper_even_length`, and `length_zero_mod_four` for ℓ ≡ 0 (in `Even.lean`) |
+| Theorem 4 (ii) | `upper_four_two`, `multiple_of_four_two`, and `multiple_of_four` for every length |
+| Theorem 4 (iii) for primes q | `seed`, `glue`, `two_mod_four`; `six_symbols` for n = 6 |
+| Lemmas 5 and 6 | `some_even_place`, `two_families` |
 
 ---
 
@@ -243,7 +249,7 @@ The construction also gives concrete collections. For n = 15, the 67 strings of 
 
 > **Theorem 3.** For every odd n ≥ 5, f(4, n) = 4n − 7.
 
-Part (a) gives 4n − 7 strings, so we need to show that there are no more. Together with part (c) for multiples of 4 and a complete search for n = 6 (f(4, 6) = 17), this settles length 4 for every n ≥ 4 except n ≡ 2 (mod 4) with n ≥ 10.
+Part (a) gives 4n − 7 strings, so we need to show that there are no more. Together with part (c) for multiples of 4 and a complete search for n = 6 (f(4, 6) = 17), this settles length 4 for every n ≥ 4 except n ≡ 2 (mod 4) with n ≥ 10. Those are settled by Theorem 4 (i) in Section 9: f(4, n) = 4n − 7 for every n ≥ 5.
 
 The proof combines a lemma about distance 1 (Section 8.2), which holds for every length, with counting for length 4 (Section 8.3). Lean checks the whole proof (`length_four`).
 
@@ -305,14 +311,77 @@ Both are at most 4n − 7 for n ≥ 5. ∎
 
 The first version of this section gave only |S| ≤ 3n when some direction has no lines. That covers n ≥ 7, and n = 5 rested on computer searches. Lean checks the count above for every odd n ≥ 5, and the searches agree: f(4, 5) = 13 ([`verify.py`](verify.py), [`search/mc.c`](search/mc.c)).
 
-Lemma 4 is the only step that uses that n is odd. For n ≡ 2 (mod 4) and n ≥ 10, the counting still shows that a collection with 4n − 6 strings, the bound of part (b), would need lines in all four directions.
+Lemma 4 is the only step that uses that n is odd. For even n the same value follows from Theorem 4 (i) in Section 9.
 
 ---
 
-## 9. What is still open
+## 9. Even n: the remaining cases
 
-- ℓ ≡ 2 (mod 4), ℓ ≥ 6, n ≥ 8 a multiple of 4: is the maximum ℓ(n − 2) − 1 or ℓ(n − 2)?
-- ℓ ≡ 2 or 3 (mod 4) and large n that is not a multiple of 4: Section 4 leaves three possible values each.
+> **Theorem 4.** Let n ≥ 4 be even.
+>
+> - **(i)** For even ℓ, f(ℓ, n) ≤ ℓ(n − 2) + 1. Hence f(ℓ, n) = ℓ(n − 2) + 1 for every ℓ ≡ 0 (mod 4).
+> - **(ii)** If n ≥ 8 is a multiple of 4 and ℓ ≡ 2 (mod 4), then f(ℓ, n) ≤ ℓ(n − 2) − 1. Hence f(ℓ, n) = ℓ(n − 2) − 1 for ℓ ≥ 6.
+> - **(iii)** Let n ≡ 2 (mod 4), c ≡ 1 (mod 4), and let q = c(n − 2) + 1 be a prime power. Then for every ℓ ≥ L = c(q + 1), f(ℓ, n) = ℓ(n − 2) + 1 if ℓ is even and ℓ(n − 2) + 2 if ℓ is odd.
+
+So for n = 8, 12, 16, … the formula ℓ(n − 2) + ε(ℓ) holds at every length except 2. For n = 6, 10, 14, … the formula is different: ℓ(n − 2) + 1 for even ℓ and ℓ(n − 2) + 2 for odd ℓ. This holds for ℓ ≡ 0, 1 (mod 4) at every length, and for ℓ ≡ 2, 3 (mod 4) from L on. By Dirichlet's theorem there is a prime q ≡ n − 1 (mod 4(n − 2)), so some L exists for every n. The smallest L:
+
+| n | 6 | 10 | 14 | 18 | 22 | 26 | 30 | 34 | 38 | 42 | 46 | 50 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| q | 5 | 9 | 13 | 17 | 101 | 25 | 29 | 289 | 37 | 41 | 397 | 49 |
+| L | 6 | 10 | 14 | 18 | 510 | 26 | 30 | 2610 | 38 | 42 | 3582 | 50 |
+
+For n = 6 every length is settled: f(ℓ, 6) = 4ℓ + 1 for even ℓ ≥ 4, 4ℓ + 2 for odd ℓ ≥ 5, and f(3, 6) = 12 by Section 5.
+
+Lean checks (i), (ii) and the n = 6 case, and (iii) when q is a prime (`upper_even_length`, `upper_four_two`, `two_mod_four`, `six_symbols` in [`lean/Even.lean`](lean/Even.lean)). For the prime powers q = 9 and 25 (n = 10 and 26), [`verify.py`](verify.py) checks the planes by computer.
+
+### 9.1 Two counting facts
+
+Write μ_p(a) for the number of strings with the symbol a at place p.
+
+**Lemma 5.** Let ℓ be even and let the collection b, x₁, …, x_K have an even number of strings (so K is odd). Then at some place p, the symbol b_p occurs an even number of times.
+
+*Proof.* Σ_p μ_p(b_p) counts the pairs (x, p) with x_p = b_p, so it equals Σ_x (ℓ − d(x, b)). The term for b is ℓ, which is even. The other K terms are odd, because ℓ is even and the distances are odd. So the sum is odd. If all ℓ numbers μ_p(b_p) were odd, their sum would be even. ∎
+
+**Lemma 6.** Lemma 1 holds for two families at once: let u₁, …, u_s and w₁, …, w_r have even blocks, with product 1 between any two of the u's and between any two of the w's, and product 0 between a u and a w. If s and r are even, then the 2^(s+r+ℓ) sums Σ_{T} uᵢ + Σ_{T'} wⱼ + Σ_{A} 1ⱼ are all different, so s + r ≤ ℓ(n − 2).
+
+*Proof.* The products with the u's determine T as in Lemma 1, because the w's and the 1ⱼ contribute 0. In the same way the products with the w's determine T', and then A is determined. ∎
+
+### 9.2 Proof of (i) and (ii)
+
+Use the notation of Section 2: b, x₁, …, x_K is an odd collection and vᵢ = xᵢ + b. Fix a place p. For a symbol c ≠ b_p let e_c be the vector with 1s at b_p and c in block p and nothing else (it is the vector of b with c written at place p, plus b). Its product with vᵢ is 1 exactly when xᵢ has neither b_p nor c at place p; say that xᵢ *avoids* b_p and c, and let N_c be the number of such i. Counting the xᵢ by their symbol at place p,
+
+&nbsp;&nbsp;&nbsp;&nbsp;N_c + (μ_p(b_p) − 1) + μ_p(c) = K.
+
+We consider two cases: **(A)** K = ℓ(n − 2) + 1, and **(B)** n ≡ 0 (mod 4), ℓ ≡ 2 (mod 4) and K = ℓ(n − 2) − 1. In both, K is odd.
+
+**Step 1: every N_c is even.** Suppose N_c is odd, and let t = e_c + Σ vᵢ over the i that avoid. Then t·vⱼ = N_c ≡ 1 for every j, and t has even blocks. In case (A), t and v₁, …, v_K are ℓ(n − 2) + 2 vectors with even blocks and pairwise product 1. Lemma 1 uses nothing else about its vectors, so it applies and gives at most ℓ(n − 2) of them. In case (B), Q(t) = 1 + N_c(N_c + 1)/2 + N_c, which is 1 if N_c ≡ 1 (mod 4). If N_c ≡ 3 (mod 4), take the sum over the i that do *not* avoid instead: there are K − N_c ≡ 0 (mod 4) of them, the products with all vⱼ are again 1, and Q = 1. Either way, t and v₁, …, v_K are ℓ(n − 2) vectors with Q = 1 and pairwise product 1, which the sign count of Section 3 does not allow for ℓ ≡ 2 (mod 4).
+
+**Step 2: b_p occurs an odd number of times.** Suppose μ_p(b_p) is even. By Step 1 and the count above, μ_p(c) is even for every c ≠ b_p. For c ≠ b_p let t_c = e_c + Σ vᵢ over the i that avoid b_p and c. Now t_c·vⱼ = N_c ≡ 0 for all j. For c ≠ c', the product t_c·t_{c'} = t_c·e_{c'} is e_c·e_{c'} = 1 plus the number of xᵢ that avoid b_p, c and c', which is N_{c'} − μ_p(c), an even number. So the t_c have pairwise product 1 and are orthogonal to all vᵢ. Take K − 1 of the vᵢ (an even number) and m of the t_c, with m = 2 in case (A) and m = 4 in case (B); this needs n − 1 ≥ m, so n ≥ 4 and n ≥ 8 respectively. Lemma 6 gives K − 1 + m ≤ ℓ(n − 2), that is ℓ(n − 2) + 2 ≤ ℓ(n − 2). This is impossible.
+
+**Conclusion.** For even ℓ, Step 2 says that b_p occurs an odd number of times at every place, and Lemma 5 says it does not. So neither case can happen. If ℓ is even and n ≥ 4 is even, there are at most ℓ(n − 2) + 1 strings, because ℓ(n − 2) + 2 strings would be case (A). If moreover n ≥ 8 is a multiple of 4 and ℓ ≡ 2 (mod 4), Section 3 already gives at most ℓ(n − 2), and exactly ℓ(n − 2) would be case (B). This proves (i) and (ii). ∎
+
+For n = 4 there are only three symbols other than b_p, Step 2 fails in case (B), and indeed f(6, 4) = 12 = 6 · 2.
+
+### 9.3 Proof of (iii): planes with a spare symbol
+
+Call a string p a *partner* of an odd collection T if d(p, t) is even for every t ∈ T. The string 1111 is a partner of the gadget of Section 1.
+
+**Gluing.** Let S be an odd collection containing s₀, and let T be an odd collection with a partner p. Then the strings s p for s ∈ S other than s₀, together with the strings s₀ t for t ∈ T, form an odd collection of length ℓ_S + ℓ_T with |S| − 1 + |T| strings. Indeed d(s p, s' p) = d(s, s'), d(s₀ t, s₀ t') = d(t, t'), and d(s p, s₀ t) = d(s, s₀) + d(p, t) is odd plus even.
+
+**The seed.** Let q = c(n − 2) + 1 be an odd prime power with c ≡ 1 (mod 4). Part (a) gives c(n − 2) + 2 = q + 1 strings of length c over n symbols. The plane code over the field with q elements (the simplex code of Section 7.2 with k = 2) has q² strings of length q + 1, any two at distance q. Write it over q + 1 symbols, one of which is never used, and stack (Section 7.3): replace each symbol by its string of length c. The result T has q² strings of length L = c(q + 1). The spare symbol written at every place, stacked in the same way, is a partner of T: by the stacking argument its distance to a string of T has the parity of q + 1, which is even. Since c(n − 2) = q − 1,
+
+&nbsp;&nbsp;&nbsp;&nbsp;L(n − 2) + 1 = (q + 1)(q − 1) + 1 = q².
+
+Also L ≡ 2 (mod 4), because c ≡ 1 and q + 1 = c(n − 2) + 2 ≡ 2 (mod 4). For n = 6 and c = 1 this is the plane of order 5 with a sixth symbol that is never used: 25 strings of length 6.
+
+**All longer lengths.** T itself has L(n − 2) + 1 strings. Gluing T to the n strings of length 1 gives (L + 1)(n − 2) + 2 strings of length L + 1. Adding gadgets as in Section 1 adds 4(n − 2) strings for every 4 places. This gives ℓ(n − 2) + 1 strings for every ℓ ≡ 2 (mod 4) with ℓ ≥ L and ℓ(n − 2) + 2 for every ℓ ≡ 3 (mod 4) with ℓ > L. The upper bounds are (i) and (b), and for ℓ ≡ 0, 1 (mod 4) the values are (i) and Section 1. This proves (iii). ∎
+
+---
+
+## 10. What is still open
+
+- n ≡ 2 (mod 4) with n ≥ 10, at lengths ℓ ≡ 2 or 3 (mod 4) below the threshold L of Theorem 4 (iii): for example ℓ = 6 and 7 with n = 10. Three values are possible each: ℓ(n − 2) − 1 to ℓ(n − 2) + 1 for ℓ ≡ 2, and ℓ(n − 2) to ℓ(n − 2) + 2 for ℓ ≡ 3. Is the threshold L of Theorem 4 (iii) the true one? For n = 22 it is 510, because 21 is not a prime power.
+- ℓ ≡ 2 or 3 (mod 4) and large odd n: Section 4 leaves three possible values each.
 - Odd n that are not prime powers: is x(n) = n − 1? By Section 7.3 it would be enough to find, for longer and longer lengths c, collections of c(n − 1) − o(c) strings. Stacking alone cannot do this, because it keeps the ratio of the inner collection.
 - When is the bound (e) reached? Let n be odd and suppose some collection has ℓ(n − 1) + 1 strings. Then for any two places i ≠ j and any symbols a, b, the number of strings with a at place i and b at place j is odd. In particular there are at least n² strings, so ℓ ≥ n + 1. For ℓ = n + 1 every such number is exactly 1, which makes the collection a projective plane of order n. So f(16, 15) = 225 holds exactly when a projective plane of order 15 exists, which nobody knows.
 

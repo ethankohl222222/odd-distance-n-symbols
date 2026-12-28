@@ -197,6 +197,18 @@ def smallest_c(n):
     return c
 
 
+def glue(S, T, partner):
+    """Section 9: keep S[0] in front of T, and put the partner behind the other strings of S."""
+    return [s + partner for s in S[1:]] + [S[0] + t for t in T]
+
+
+def plane_seed(n):
+    """Section 9: for n = 2 (mod 4) with q = n - 1 a prime power, the plane over q symbols (symbol q
+    unused) and its partner, the unused symbol in every place."""
+    q = n - 1
+    return simplex(q, 2), (q,) * (q + 1)
+
+
 def lemma4_steps(S, n):
     """Section 8.2: the vectors d_B for one block per direction lie in U, are orthogonal to every string,
     and have Gram matrix J - I. Returns the number of directions with lines, or None if a step fails."""
@@ -275,7 +287,7 @@ def main():
                 counts[w[i], w[j]] = counts.get((w[i], w[j]), 0) + 1
             good &= len(counts) == q * q and all(c % 2 == 1 for c in counts.values())
     report("simplex codes meet the bound, and every pair of places shows every pair of symbols an odd "
-           "number of times (Section 9)", good)
+           "number of times (Section 10)", good)
     inner = build(5, 15)
     S = stack(simplex(67, 2), inner)
     report("stacking: 67 strings of length 5 into the 67-ary simplex code gives 4489 strings of length 340 "
@@ -305,6 +317,33 @@ def main():
     good &= sorted(TABLE) == [n for n in range(15, 100, 2) if not factor_prime_power(n)]
     report("table of Section 7.4: smallest c, Q = c(n-2)+2 prime, and part (a) gives exactly Q strings "
            "of length c (all distances checked for n <= 35)", good)
+    good = True
+    for n in (6, 10, 14, 18, 26, 30):
+        T, p = plane_seed(n)
+        good &= (len(T) == n * (n - 2) + 1 and len(T[0]) == n and all_odd_fast(T, n)
+                 and all(d(p, t) % 2 == 0 for t in T))
+    report("seeds (Section 9): for n = 6, 10, 14, 18, 26, 30 the plane over n - 1 symbols has "
+           "n(n-2) + 1 strings of length n, all distances odd, and a partner", good)
+    good = True
+    for n in (6, 10):
+        T, p = plane_seed(n)
+        for r in (0, 1, 4, 5):
+            S = glue(build(r, n), T, p)
+            l = r + n
+            good &= len(S) == l * (n - 2) + (1 if l % 2 == 0 else 2) and all_odd_fast(S, n)
+    report("gluing (Section 9): lengths n, n+1, n+4, n+5 for n = 6, 10 reach l(n-2) + 1 (even l) and "
+           "l(n-2) + 2 (odd l), all distances odd", good)
+    inner = build(5, 22)
+    outer = simplex(101, 2)
+    T = stack(outer, inner)
+    p = tuple(x for _ in range(102) for x in inner[101])
+    rnd = __import__("random").Random(1)
+    pairs = [rnd.sample(range(len(T)), 2) for _ in range(20000)]
+    report("22 symbols (Section 9): c = 5, q = 101 gives 10201 strings of length 510 = l(n-2) + 1; "
+           "partner at even distance from all, 20000 random pairs at odd distance",
+           len(inner) == 102 and all_odd(inner) and len(T) == 10201 == 510 * 20 + 1
+           and len(T[0]) == 510 and all(d(p, t) % 2 == 0 for t in T)
+           and all(d(T[i], T[j]) % 2 == 1 for i, j in pairs))
     print("\nall checks passed" if ok else "\nSOME CHECKS FAILED")
     return ok
 
