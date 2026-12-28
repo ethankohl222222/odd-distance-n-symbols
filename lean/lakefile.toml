@@ -1,0 +1,6 @@
+name = "xor-power"
+version = "1.0.0"
+defaultTargets = ["XorPower"]
+
+[[lean_lib]]
+name = "XorPower"
