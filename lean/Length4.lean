@@ -3,10 +3,9 @@ import Odd
 /-!
 # Length 4 with an odd number of symbols
 
-This file continues `XorPower.lean` and `Odd.lean`. It proves Theorem 3 of `PROOF.md` for every
-odd `n ≥ 7`:
+This file continues `XorPower.lean` and `Odd.lean`. It proves Theorem 3 of `PROOF.md`:
 
-* `length_four`: if `n ≥ 7` is odd, then `f(4, n) = 4n - 7`.
+* `length_four`: if `n ≥ 5` is odd, then `f(4, n) = 4n - 7`.
 
 Call two strings of the collection at distance 1 a line, in the place where they differ.
 
@@ -14,11 +13,11 @@ Call two strings of the collection at distance 1 a line, in the place where they
   strings. Each line gives a "star" vector with even blocks. It has product 0 with every string
   and product 1 with the star vectors of lines in other places. With them added, the sums of
   chosen vectors are still all different, as in `upper_all`.
-* `free_dir`: if there is no line in some place, there are at most `3n` strings. This counts
-  symbols place by place (`lemmaA`, `line_slots`, `singles_share`) and works for every `n`.
+* `free_dir`: if there is no line in some place but some line elsewhere, there are at most
+  `3n - 2` strings. This counts symbols place by place (`lemmaA`, `line_out_slots`, `line_gain`).
+* `no_lines`: if no two strings are at distance 1, there are at most 9 strings, or at most `n`.
 
-The case `n = 5` (`f(4, 5) = 13`) is not covered here. It was checked by two complete computer
-searches (`verify.py` and `search/mc.c`).
+The last two work for every `n`.
 
 To trust `length_four` you only need to read the definitions at the top of `XorPower.lean`
 (`dist`, `OddSet`, `Largest`). The file uses only core Lean, without Mathlib.
@@ -798,52 +797,6 @@ theorem countP_le_one {P : α → Bool} : ∀ {L : List α}, L.Nodup →
     · have := countP_le_one hL (fun y hy y' hy' => h y (by simp [hy]) y' (by simp [hy']))
       simp [e]; omega
 
-def lsum : List Nat → Nat
-  | [] => 0
-  | a :: l => a + lsum l
-
-theorem lsum_map_add (g g' : Nat → Nat) : ∀ (C : List Nat),
-    lsum (C.map fun a => g a + g' a) = lsum (C.map g) + lsum (C.map g')
-  | [] => rfl
-  | c :: C => by simp only [List.map_cons, lsum, lsum_map_add g g' C]; omega
-
-theorem lsum_map_le (g : Nat → Nat) (k : Nat) : ∀ (C : List Nat), (∀ a ∈ C, g a ≤ k) →
-    lsum (C.map g) ≤ k * C.length
-  | [], _ => by simp [lsum]
-  | c :: C, h => by
-    have := lsum_map_le g k C (fun a ha => h a (by simp [ha]))
-    have := h c (by simp)
-    simp only [List.map_cons, lsum, List.length_cons, Nat.mul_succ]; omega
-
-theorem lsum_map_zero : ∀ (C : List Nat), lsum (C.map fun _ => 0) = 0
-  | [] => rfl
-  | c :: C => by simp only [List.map_cons, lsum, lsum_map_zero C]
-
-theorem lsum_indicator (m : Nat) : ∀ (C : List Nat), C.Nodup →
-    lsum (C.map fun a => if (m == a) = true then 1 else 0) = if m ∈ C then 1 else 0
-  | [], _ => rfl
-  | c :: C, hn => by
-    obtain ⟨hc, hC⟩ := List.pairwise_cons.1 hn
-    simp only [List.map_cons, lsum, lsum_indicator m C hC, List.mem_cons]
-    by_cases e : m = c
-    · subst e
-      have : ¬ m ∈ C := fun h => hc m h rfl
-      simp [this]
-    · simp [e]
-
-/-- Counting the members of `L` by the value of `f`. -/
-theorem length_eq_lsum (f : α → Nat) (C : List Nat) (hC : C.Nodup) : ∀ (L : List α),
-    (∀ x ∈ L, f x ∈ C) → L.length = lsum (C.map fun a => L.countP (fun x => f x == a))
-  | [], _ => by simp only [List.countP_nil, List.length_nil]; rw [lsum_map_zero]
-  | x :: L, h => by
-    have ih := length_eq_lsum f C hC L (fun y hy => h y (by simp [hy]))
-    have hx := h x (by simp)
-    simp only [List.countP_cons, List.length_cons]
-    rw [lsum_map_add (fun a => L.countP (fun x => f x == a))
-      (fun a => if (f x == a) = true then 1 else 0), lsum_indicator (f x) C hC]
-    simp only [hx, ite_true]
-    omega
-
 /-! ## A direction without lines -/
 
 /-- `x` differs from some string of `S` in place `p` only. -/
@@ -853,9 +806,9 @@ def inLine (S : List Str) (p : Nat) (x : Str) : Bool :=
 /-- No string of `S` differs from `x` in a single place. -/
 def single (S : List Str) (x : Str) : Bool := S.all fun y => decide (dist x y ≠ 1)
 
-/-- The symbols that single strings have in place `p`. -/
-def slots (n : Nat) (S : List Str) (p : Nat) : List Nat :=
-  (List.range n).filter fun a => S.any fun t => single S t && decide (sym t p = a)
+/-- The symbols in place `p` of the strings that are not on a line in place `p`. -/
+def outSlots (n : Nat) (S : List Str) (p : Nat) : List Nat :=
+  (List.range n).filter fun a => S.any fun t => !inLine S p t && decide (sym t p = a)
 
 theorem inLine_iff {S : List Str} {p : Nat} {x : Str} :
     inLine S p x = true ↔ ∃ y ∈ S, dist x y = 1 ∧ sym x p ≠ sym y p := by
@@ -924,10 +877,24 @@ theorem partition_one {n : Nat} {S : List Str} (h : OddSet n 4 S) {x : Str} (hx 
 theorem single_not_partner {S : List Str} {t x : Str} (ht : single S t = true) (hx : x ∈ S) :
     dist t x ≠ 1 := single_iff.1 ht x hx
 
-/-- In place `p`, the symbols of strings on lines in place `p` and the symbols of single
-strings are different, so together there are at most `n`. -/
-theorem line_slots {n : Nat} {S : List Str} (h : OddSet n 4 S) {p : Nat} (hp : p < 4) :
-    S.countP (inLine S p) + (slots n S p).length ≤ n := by
+theorem single_not_inLine {S : List Str} {x : Str} (hs : single S x = true) (p : Nat) :
+    inLine S p x = false := by
+  cases hl : inLine S p x
+  · rfl
+  · obtain ⟨y, hy, d, _⟩ := inLine_iff.1 hl
+    exact absurd d (single_iff.1 hs y hy)
+
+theorem mem_outSlots {n : Nat} {S : List Str} {p : Nat} {t : Str} (ht : t ∈ S)
+    (hl : inLine S p t = false) (hlt : sym t p < n) : sym t p ∈ outSlots n S p := by
+  refine List.mem_filter.2 ⟨List.mem_range.2 hlt, ?_⟩
+  simp only [List.any_eq_true]
+  exact ⟨t, ht, by simp [hl]⟩
+
+/-- In place `p`, the strings on lines in place `p` have their own symbols: no other string has
+them there (Lemma A). So these strings and the symbols of all other strings in place `p` number
+at most `n` together. -/
+theorem line_out_slots {n : Nat} {S : List Str} (h : OddSet n 4 S) {p : Nat} (hp : p < 4) :
+    S.countP (inLine S p) + (outSlots n S p).length ≤ n := by
   have hS := nodup_of_oddSet h
   have hU : ((S.filter (inLine S p)).map (fun x => sym x p)).Nodup := by
     refine List.pairwise_map.2 ((List.Pairwise.filter _ hS).imp_of_mem ?_)
@@ -938,8 +905,8 @@ theorem line_slots {n : Nat} {S : List Str} (h : OddSet n 4 S) {p : Nat} (hp : p
     by_cases hx'y : x' = y
     · subst hx'y; exact e' e
     · exact lemmaA h hxS hy hx'S d hp e' (fun e'' => hne e''.symm) hx'y e.symm
-  have hV : (slots n S p).Nodup := List.Pairwise.filter _ List.nodup_range
-  have hUV : ((S.filter (inLine S p)).map (fun x => sym x p) ++ slots n S p).Nodup := by
+  have hV : (outSlots n S p).Nodup := List.Pairwise.filter _ List.nodup_range
+  have hUV : ((S.filter (inLine S p)).map (fun x => sym x p) ++ outSlots n S p).Nodup := by
     refine List.pairwise_append.2 ⟨hU, hV, ?_⟩
     intro a ha a' ha' e
     subst e
@@ -948,12 +915,15 @@ theorem line_slots {n : Nat} {S : List Str} (h : OddSet n 4 S) {p : Nat} (hp : p
     obtain ⟨y, hy, d, e'⟩ := inLine_iff.1 hxl
     obtain ⟨_, ht⟩ := List.mem_filter.1 ha'
     simp only [List.any_eq_true, Bool.and_eq_true, decide_eq_true_eq] at ht
-    obtain ⟨t, htS, hts, htp⟩ := ht
-    have htx : t ≠ x := fun e'' => by subst e''; exact single_not_partner hts hy d
-    have hty : t ≠ y := fun e'' => by
-      subst e''; exact single_not_partner hts hxS (by rw [dist_comm]; exact d)
+    obtain ⟨t, htS, htl, htp⟩ := ht
+    have htl' : inLine S p t = false := by simpa using htl
+    have hyl : inLine S p y = true :=
+      inLine_iff.2 ⟨x, hxS, by rw [dist_comm]; exact d, fun e'' => e' e''.symm⟩
+    have htx : t ≠ x := fun e'' => by subst e''; simp [hxl] at htl'
+    have hty : t ≠ y := fun e'' => by subst e''; simp [hyl] at htl'
     exact lemmaA h hxS hy htS d hp e' htx hty htp
-  have hsub : (S.filter (inLine S p)).map (fun x => sym x p) ++ slots n S p ⊆ List.range n := by
+  have hsub : (S.filter (inLine S p)).map (fun x => sym x p) ++ outSlots n S p ⊆
+      List.range n := by
     intro a ha
     rcases List.mem_append.1 ha with ha | ha
     · obtain ⟨x, hx, rfl⟩ := List.mem_map.1 ha
@@ -1046,11 +1016,12 @@ theorem singles_share {n : Nat} {S : List Str} (h : OddSet n 4 S) {q a : Nat} (h
   · have := h0 (by omega); have := h1 (by omega); have := h3 (by omega); omega
   · have := h0 (by omega); have := h1 (by omega); have := h2 (by omega); omega
 
-/-- If all single strings share their symbol in place `q`, then in any other place `p` they all
-have different symbols. -/
-theorem singles_le_slots {n : Nat} {S : List Str} (h : OddSet n 4 S) {q a p : Nat} (hq : q < 4)
-    (hp : p < 4) (hpq : p ≠ q) (hall : ∀ y ∈ S, single S y = true → sym y q = a) :
-    S.countP (single S) ≤ (slots n S p).length := by
+/-- If all single strings share their symbol in place `q`, they have different symbols in any
+other place, so there are at most `n` of them. -/
+theorem singles_le_n {n : Nat} {S : List Str} (h : OddSet n 4 S) {q a : Nat} (hq : q < 4)
+    (hall : ∀ y ∈ S, single S y = true → sym y q = a) : S.countP (single S) ≤ n := by
+  obtain ⟨p, hp, hpq⟩ : ∃ p, p < 4 ∧ p ≠ q :=
+    if e : q = 0 then ⟨1, by omega, by omega⟩ else ⟨0, by omega, by omega⟩
   have hS := nodup_of_oddSet h
   have hM : ((S.filter (single S)).map (fun x => sym x p)).Nodup := by
     refine List.pairwise_map.2 ((List.Pairwise.filter _ hS).imp_of_mem ?_)
@@ -1059,75 +1030,263 @@ theorem singles_le_slots {n : Nat} {S : List Str} (h : OddSet n 4 S) {q a p : Na
     obtain ⟨hx'S, hx's⟩ := List.mem_filter.1 hx'
     exact singles_agree h hxS hx'S hxs hne hp hq hpq e
       ((hall x hxS hxs).trans (hall x' hx'S hx's).symm)
-  have hsub : (S.filter (single S)).map (fun x => sym x p) ⊆ slots n S p := by
+  have hsub : (S.filter (single S)).map (fun x => sym x p) ⊆ List.range n := by
     intro b hb
     obtain ⟨x, hx, rfl⟩ := List.mem_map.1 hb
-    obtain ⟨hxS, hxs⟩ := List.mem_filter.1 hx
+    have hxl := h.1 x (List.mem_filter.1 hx).1
+    exact List.mem_range.2 (sym_lt hxl.2 (by omega))
+  have := hM.length_le_of_subset hsub
+  rw [List.length_map, List.length_range] at this
+  rw [List.countP_eq_length_filter]; exact this
+
+theorem countP_split (A B : α → Bool) : ∀ (L : List α),
+    L.countP (fun y => A y && B y) + L.countP (fun y => A y && !B y) = L.countP A
+  | [] => rfl
+  | y :: L => by
+    have := countP_split A B L
+    simp only [List.countP_cons]
+    cases A y <;> cases B y <;> simp <;> omega
+
+/-- Two different single strings agree in exactly one place. -/
+theorem singles_agree_once {n : Nat} {S : List Str} (h : OddSet n 4 S) {x y : Str} (hx : x ∈ S)
+    (hy : y ∈ S) (hs : single S x = true) (hne : x ≠ y) :
+    sumTo (fun π => if (sym x π == sym y π) = true then 1 else 0) 4 = 1 := by
+  have d := singles_three h hx hy hs hne
+  rw [dist_four (h.1 x hx).1 (h.1 y hy).1] at d
+  have c := sumTo_compl (fun π => if sym x π = sym y π then 0 else 1) 4 (fun j _ => by
+    split <;> omega)
+  have e : sumTo (fun π => 1 - if sym x π = sym y π then 0 else 1) 4 =
+      sumTo (fun π => if (sym x π == sym y π) = true then 1 else 0) 4 :=
+    sumTo_congr 4 (fun j _ => by by_cases e : sym x j = sym y j <;> simp [e])
+  omega
+
+/-- If no symbol in any place is shared by four single strings, there are at most 9 single
+strings: the others agree with one of them in one place each, at most two per place. -/
+theorem singles_le_nine {n : Nat} {S : List Str} (h : OddSet n 4 S)
+    (hB : ∀ q, q < 4 → ∀ a, (S.filter (single S)).countP (fun x => sym x q == a) ≤ 3) :
+    S.countP (single S) ≤ 9 := by
+  rw [List.countP_eq_length_filter]
+  have hTn : (S.filter (single S)).Nodup := List.Pairwise.filter _ (nodup_of_oddSet h)
+  cases hT : S.filter (single S) with
+  | nil => simp
+  | cons x T' =>
+    have hxT : x ∈ S.filter (single S) := by rw [hT]; simp
+    have hxS := (List.mem_filter.1 hxT).1
+    rw [← hT]
+    have hpart := length_partition (fun π y => (sym y π == sym x π) && !(y == x))
+      (fun y => y == x) 4 (S.filter (single S)) (by
+        intro y hy
+        obtain ⟨hyS, hys⟩ := List.mem_filter.1 hy
+        by_cases e : y = x
+        · subst e
+          rw [sumTo_zero _ 4 (fun j _ => by simp)]
+          simp
+        · have := singles_agree_once h hyS hxS hys e
+          have hne : (y == x) = false := by simpa using e
+          simp only [hne, Bool.not_false, Bool.and_true, Bool.false_eq_true, ite_false,
+            Nat.add_zero]
+          exact this)
+    have hQ : (S.filter (single S)).countP (fun y => y == x) ≤ 1 :=
+      countP_le_one hTn fun y hy y' hy' hne e1 e2 => hne (by simp at e1 e2; rw [e1, e2])
+    have hP : ∀ π, π < 4 →
+        (S.filter (single S)).countP (fun y => (sym y π == sym x π) && !(y == x)) ≤ 2 := by
+      intro π hπ
+      have hs := countP_split (fun y => sym y π == sym x π) (fun y => y == x)
+        (S.filter (single S))
+      have hpos : 0 < (S.filter (single S)).countP (fun y => (sym y π == sym x π) && (y == x)) :=
+        List.countP_pos_iff.2 ⟨x, hxT, by simp⟩
+      have := hB π hπ (sym x π)
+      omega
+    rw [sumTo_four] at hpart
+    have := hP 0 (by omega)
+    have := hP 1 (by omega)
+    have := hP 2 (by omega)
+    have := hP 3 (by omega)
+    omega
+
+/-- **No lines at all.** If no two strings are at distance 1, there are at most 9 strings, or
+at most `n`. -/
+theorem no_lines {n : Nat} {S : List Str} (h : OddSet n 4 S)
+    (hno : ¬ ∃ y ∈ S, ∃ z ∈ S, dist y z = 1) : S.length ≤ 9 ∨ S.length ≤ n := by
+  have hall : ∀ x ∈ S, single S x = true := fun x hx =>
+    single_iff.2 fun y hy d => hno ⟨x, hx, y, hy, d⟩
+  have hc : S.countP (single S) = S.length := List.countP_eq_length.2 hall
+  by_cases hA : ∃ q, q < 4 ∧ ∃ a, 4 ≤ (S.filter (single S)).countP (fun x => sym x q == a)
+  · obtain ⟨q, hq, a, ha⟩ := hA
+    have := singles_le_n h hq (singles_share h hq ha)
+    omega
+  · have := singles_le_nine h fun q hq a => Nat.le_of_not_lt fun hlt => hA ⟨q, hq, a, hlt⟩
+    omega
+
+/-- The two places other than `p₀` and `p`. -/
+theorem other_two {p₀ p : Nat} (hp₀ : p₀ < 4) (hp : p < 4) (hne : p ≠ p₀) :
+    ∃ q r, q < 4 ∧ r < 4 ∧ q ≠ p₀ ∧ r ≠ p₀ ∧ q ≠ p ∧ r ≠ p ∧ q ≠ r ∧
+      ∀ f : Nat → Nat, sumTo f 4 = f p₀ + f p + f q + f r := by
+  rcases (by omega : p₀ = 0 ∨ p₀ = 1 ∨ p₀ = 2 ∨ p₀ = 3) with rfl | rfl | rfl | rfl <;>
+  rcases (by omega : p = 0 ∨ p = 1 ∨ p = 2 ∨ p = 3) with rfl | rfl | rfl | rfl
+  all_goals first
+    | omega
+    | exact ⟨0, 1, by omega, by omega, by omega, by omega, by omega, by omega, by omega,
+        fun f => by rw [sumTo_four] <;> omega⟩
+    | exact ⟨0, 2, by omega, by omega, by omega, by omega, by omega, by omega, by omega,
+        fun f => by rw [sumTo_four] <;> omega⟩
+    | exact ⟨0, 3, by omega, by omega, by omega, by omega, by omega, by omega, by omega,
+        fun f => by rw [sumTo_four] <;> omega⟩
+    | exact ⟨1, 2, by omega, by omega, by omega, by omega, by omega, by omega, by omega,
+        fun f => by rw [sumTo_four] <;> omega⟩
+    | exact ⟨1, 3, by omega, by omega, by omega, by omega, by omega, by omega, by omega,
+        fun f => by rw [sumTo_four] <;> omega⟩
+    | exact ⟨2, 3, by omega, by omega, by omega, by omega, by omega, by omega, by omega,
+        fun f => by rw [sumTo_four] <;> omega⟩
+
+/-- Single strings that agree with `y` in place `v` have different symbols in place `u`. -/
+theorem gain_zero {n : Nat} {S : List Str} (h : OddSet n 4 S) {u v : Nat} (hu : u < 4)
+    (hv : v < 4) (huv : u ≠ v) (y : Str) :
+    (S.filter (single S)).countP (fun x => sym x v == sym y v) ≤ (outSlots n S u).length := by
+  have hTn : (S.filter (single S)).Nodup := List.Pairwise.filter _ (nodup_of_oddSet h)
+  have hM : (((S.filter (single S)).filter (fun x => sym x v == sym y v)).map
+      (fun x => sym x u)).Nodup := by
+    refine List.pairwise_map.2 ((List.Pairwise.filter _ hTn).imp_of_mem ?_)
+    intro x x' hx hx' hne e
+    obtain ⟨hx1, hx2⟩ := List.mem_filter.1 hx
+    obtain ⟨hx'1, hx'2⟩ := List.mem_filter.1 hx'
+    obtain ⟨hxS, hxs⟩ := List.mem_filter.1 hx1
+    obtain ⟨hx'S, _⟩ := List.mem_filter.1 hx'1
+    simp only [beq_iff_eq] at hx2 hx'2
+    exact singles_agree h hxS hx'S hxs hne hu hv huv e (hx2.trans hx'2.symm)
+  have hsub : ((S.filter (single S)).filter (fun x => sym x v == sym y v)).map
+      (fun x => sym x u) ⊆ outSlots n S u := by
+    intro b hb
+    obtain ⟨x, hx, rfl⟩ := List.mem_map.1 hb
+    obtain ⟨hxS, hxs⟩ := List.mem_filter.1 (List.mem_filter.1 hx).1
     have hxl := h.1 x hxS
-    refine List.mem_filter.2 ⟨List.mem_range.2 (sym_lt hxl.2 (by omega)), ?_⟩
-    simp only [List.any_eq_true, Bool.and_eq_true, decide_eq_true_eq]
-    exact ⟨x, hxS, hxs, rfl⟩
+    exact mem_outSlots hxS (single_not_inLine hxs u) (sym_lt hxl.2 (by omega))
   have := hM.length_le_of_subset hsub
   rw [List.length_map] at this
   rw [List.countP_eq_length_filter]; exact this
 
-/-- If no symbol in place `q` is shared by four single strings, there are at most three times as
-many single strings as symbols. -/
-theorem singles_le_three {n : Nat} {S : List Str} (h : OddSet n 4 S) {q : Nat} (hq : q < 4)
-    (h3 : ∀ a, (S.filter (single S)).countP (fun x => sym x q == a) ≤ 3) :
-    S.countP (single S) ≤ 3 * (slots n S q).length := by
-  have hV : (slots n S q).Nodup := List.Pairwise.filter _ List.nodup_range
-  have e := length_eq_lsum (fun x => sym x q) (slots n S q) hV (S.filter (single S)) (by
-    intro x hx
-    obtain ⟨hxS, hxs⟩ := List.mem_filter.1 hx
-    have hxl := h.1 x hxS
-    refine List.mem_filter.2 ⟨List.mem_range.2 (sym_lt hxl.2 (by omega)), ?_⟩
-    simp only [List.any_eq_true, Bool.and_eq_true, decide_eq_true_eq]
-    exact ⟨x, hxS, hxs, rfl⟩)
-  have := lsum_map_le _ 3 (slots n S q) (fun a _ => h3 a)
-  rw [List.countP_eq_length_filter]; omega
+/-- If moreover `y` is not single and not on a line in place `u`, its own symbol in place `u` is
+one more. -/
+theorem gain_one {n : Nat} {S : List Str} (h : OddSet n 4 S) {u v : Nat} (hu : u < 4)
+    (hv : v < 4) (huv : u ≠ v) {y : Str} (hy : y ∈ S) (hys : single S y = false)
+    (hyu : inLine S u y = false) :
+    (S.filter (single S)).countP (fun x => sym x v == sym y v) + 1 ≤
+      (outSlots n S u).length := by
+  have hTn : (S.filter (single S)).Nodup := List.Pairwise.filter _ (nodup_of_oddSet h)
+  have hM : (sym y u :: ((S.filter (single S)).filter (fun x => sym x v == sym y v)).map
+      (fun x => sym x u)).Nodup := by
+    refine List.nodup_cons.2 ⟨?_, List.pairwise_map.2 ((List.Pairwise.filter _ hTn).imp_of_mem ?_)⟩
+    · intro hm
+      obtain ⟨x, hx, e⟩ := List.mem_map.1 hm
+      obtain ⟨hx1, hx2⟩ := List.mem_filter.1 hx
+      obtain ⟨hxS, hxs⟩ := List.mem_filter.1 hx1
+      simp only [beq_iff_eq] at hx2
+      have hxy : x ≠ y := fun e' => by subst e'; rw [hxs] at hys; exact Bool.noConfusion hys
+      exact singles_agree h hxS hy hxs hxy hu hv huv e hx2
+    · intro x x' hx hx' hne e
+      obtain ⟨hx1, hx2⟩ := List.mem_filter.1 hx
+      obtain ⟨hx'1, hx'2⟩ := List.mem_filter.1 hx'
+      obtain ⟨hxS, hxs⟩ := List.mem_filter.1 hx1
+      obtain ⟨hx'S, _⟩ := List.mem_filter.1 hx'1
+      simp only [beq_iff_eq] at hx2 hx'2
+      exact singles_agree h hxS hx'S hxs hne hu hv huv e (hx2.trans hx'2.symm)
+  have hsub : (sym y u :: ((S.filter (single S)).filter (fun x => sym x v == sym y v)).map
+      (fun x => sym x u)) ⊆ outSlots n S u := by
+    intro b hb
+    rcases List.mem_cons.1 hb with rfl | hb
+    · have hyl := h.1 y hy
+      exact mem_outSlots hy hyu (sym_lt hyl.2 (by omega))
+    · obtain ⟨x, hx, rfl⟩ := List.mem_map.1 hb
+      obtain ⟨hxS, hxs⟩ := List.mem_filter.1 (List.mem_filter.1 hx).1
+      have hxl := h.1 x hxS
+      exact mem_outSlots hxS (single_not_inLine hxs u) (sym_lt hxl.2 (by omega))
+  have := hM.length_le_of_subset hsub
+  rw [List.length_cons, List.length_map] at this
+  rw [List.countP_eq_length_filter]; exact this
 
-/-- **A direction without lines.** If no two strings differ in place `p` only, the collection
-has at most `3n` strings. -/
+/-- **The gain from a line.** Let `y, z` differ in place `p` only, and let `q, r` be the places
+other than `p₀` and `p`. Sort the single strings by the one place where they agree with `y` (never
+`p`). Those agreeing in place `p₀` have different symbols in place `p`; those agreeing in place `r`
+have different symbols in place `q`, all different from `y`'s; and the same with `q, r`
+exchanged. So the three places have at least two more symbols outside lines than there are
+single strings. -/
+theorem line_gain {n : Nat} {S : List Str} (h : OddSet n 4 S) {p₀ p q r : Nat}
+    (hp₀ : p₀ < 4) (hp : p < 4) (hq : q < 4) (hr : r < 4) (h1 : p ≠ p₀) (h4 : q ≠ p)
+    (h5 : r ≠ p) (h6 : q ≠ r) (hsum : ∀ f : Nat → Nat, sumTo f 4 = f p₀ + f p + f q + f r)
+    {y z : Str} (hy : y ∈ S) (hz : z ∈ S) (hyz : dist y z = 1) (hyzp : sym y p ≠ sym z p) :
+    S.countP (single S) + 2 ≤
+      (outSlots n S p).length + (outSlots n S q).length + (outSlots n S r).length := by
+  have hyl : inLine S p y = true := inLine_iff.2 ⟨z, hz, hyz, hyzp⟩
+  have hys : single S y = false := by
+    cases e : single S y
+    · rfl
+    · exact absurd hyz (single_iff.1 e z hz)
+  have hzl : inLine S p z = true :=
+    inLine_iff.2 ⟨y, hy, by rw [dist_comm]; exact hyz, fun e => hyzp e.symm⟩
+  have hyq : inLine S q y = false := by
+    cases e : inLine S q y
+    · rfl
+    · exact absurd (one_dir h hy hp hq hyl e) (fun e' => h4 e'.symm)
+  have hyr : inLine S r y = false := by
+    cases e : inLine S r y
+    · rfl
+    · exact absurd (one_dir h hy hp hr hyl e) (fun e' => h5 e'.symm)
+  -- every single string agrees with `y` in exactly one place
+  have hpart := length_partition (fun π x => sym x π == sym y π) (fun _ => false) 4
+    (S.filter (single S)) (by
+      intro x hx
+      obtain ⟨hxS, hxs⟩ := List.mem_filter.1 hx
+      have hxy : x ≠ y := fun e => by subst e; rw [hxs] at hys; exact Bool.noConfusion hys
+      have := singles_agree_once h hxS hy hxs hxy
+      simp only [Bool.false_eq_true, ite_false, Nat.add_zero]
+      exact this)
+  rw [hsum] at hpart
+  -- and never in place `p`
+  have hcp : (S.filter (single S)).countP (fun x => sym x p == sym y p) = 0 :=
+    List.countP_eq_zero.2 fun x hx e => by
+      obtain ⟨hxS, hxs⟩ := List.mem_filter.1 hx
+      have hxy : x ≠ y := fun e' => by subst e'; rw [hxs] at hys; exact Bool.noConfusion hys
+      have hxz : x ≠ z := fun e' => by
+        subst e'; exact absurd hzl (by rw [single_not_inLine hxs p]; decide)
+      simp only [beq_iff_eq] at e
+      exact lemmaA h hy hz hxS hyz hp hyzp hxy hxz e
+  have hfalse : (S.filter (single S)).countP (fun _ => false) = 0 :=
+    List.countP_eq_zero.2 fun _ _ e => Bool.noConfusion e
+  have ga := gain_zero h hp hp₀ h1 y (n := n)
+  have gb := gain_one h hq hr h6 hy hys hyq (n := n)
+  have gc := gain_one h hr hq (fun e => h6 e.symm) hy hys hyr (n := n)
+  rw [List.countP_eq_length_filter]
+  omega
+
+/-- **A direction without lines.** If no two strings differ in place `p₀` only, but some two
+strings are at distance 1, the collection has at most `3n - 2` strings. -/
 theorem free_dir (n : Nat) (S : List Str) (h : OddSet n 4 S) (p₀ : Nat) (hp₀ : p₀ < 4)
-    (hfree : ¬ ∃ y ∈ S, ∃ z ∈ S, dist y z = 1 ∧ sym y p₀ ≠ sym z p₀) : S.length ≤ 3 * n := by
+    (hfree : ¬ ∃ y ∈ S, ∃ z ∈ S, dist y z = 1 ∧ sym y p₀ ≠ sym z p₀)
+    (hline : ∃ y ∈ S, ∃ z ∈ S, dist y z = 1) : S.length + 2 ≤ 3 * n := by
+  obtain ⟨y, hy, z, hz, d⟩ := hline
+  have ly := (h.1 y hy).1
+  have lz := (h.1 z hz).1
+  obtain ⟨p, hp, hne⟩ := exists_of_sumTo (fun p => if sym y p = sym z p then 0 else 1) 4
+    (by rw [← dist_four ly lz, d]; omega)
+  have hyzp : sym y p ≠ sym z p := fun e => hne (by rw [ite_eq_left e])
+  have hpp₀ : p ≠ p₀ := fun e => hfree ⟨y, hy, z, hz, d, e ▸ hyzp⟩
+  obtain ⟨q, r, hq, hr, _, _, h4, h5, h6, hsum⟩ := other_two hp₀ hp hpp₀
   have hpart := length_partition (inLine S) (single S) 4 S (fun x hx => partition_one h hx)
-  rw [sumTo_four] at hpart
+  rw [hsum] at hpart
   have h0 : S.countP (inLine S p₀) = 0 := List.countP_eq_zero.2 fun x hx hl => by
-    obtain ⟨y, hy, d, e⟩ := inLine_iff.1 hl
-    exact hfree ⟨x, hx, y, hy, d, e⟩
-  have l0 := line_slots h (p := 0) (by omega)
-  have l1 := line_slots h (p := 1) (by omega)
-  have l2 := line_slots h (p := 2) (by omega)
-  have l3 := line_slots h (p := 3) (by omega)
-  by_cases hA : ∃ q, q < 4 ∧ ∃ a, 4 ≤ (S.filter (single S)).countP (fun x => sym x q == a)
-  · obtain ⟨q, hq, a, ha⟩ := hA
-    have hall := singles_share h hq ha
-    -- a place other than `p₀` and `q`
-    obtain ⟨p, hp, hpq, hpp⟩ : ∃ p, p < 4 ∧ p ≠ q ∧ p ≠ p₀ := by
-      rcases (by omega : q = 0 ∨ q = 1 ∨ q = 2 ∨ q = 3) with rfl | rfl | rfl | rfl <;>
-      rcases (by omega : p₀ = 0 ∨ p₀ = 1 ∨ p₀ = 2 ∨ p₀ = 3) with rfl | rfl | rfl | rfl
-      all_goals first
-        | exact ⟨0, by omega, by omega, by omega⟩
-        | exact ⟨1, by omega, by omega, by omega⟩
-        | exact ⟨2, by omega, by omega, by omega⟩
-    have ht := singles_le_slots h hq hp hpq hall
-    rcases (by omega : p₀ = 0 ∨ p₀ = 1 ∨ p₀ = 2 ∨ p₀ = 3) with rfl | rfl | rfl | rfl <;>
-    rcases (by omega : p = 0 ∨ p = 1 ∨ p = 2 ∨ p = 3) with rfl | rfl | rfl | rfl <;>
-    omega
-  · have h3 : ∀ q, q < 4 → S.countP (single S) ≤ 3 * (slots n S q).length := fun q hq =>
-      singles_le_three h hq fun a => Nat.le_of_not_lt fun hlt => hA ⟨q, hq, a, hlt⟩
-    have t0 := h3 0 (by omega)
-    have t1 := h3 1 (by omega)
-    have t2 := h3 2 (by omega)
-    have t3 := h3 3 (by omega)
-    rcases (by omega : p₀ = 0 ∨ p₀ = 1 ∨ p₀ = 2 ∨ p₀ = 3) with rfl | rfl | rfl | rfl <;> omega
+    obtain ⟨y', hy', d', e'⟩ := inLine_iff.1 hl
+    exact hfree ⟨x, hx, y', hy', d', e'⟩
+  have lp := line_out_slots h hp (n := n)
+  have lq := line_out_slots h hq (n := n)
+  have lr := line_out_slots h hr (n := n)
+  have g := line_gain h hp₀ hp hq hr hpp₀ h4 h5 h6 hsum hy hz d hyzp (n := n)
+  omega
 
 /-! ## The result -/
 
-/-- **Length 4.** For every odd `n ≥ 7`, the largest collection of strings of length 4 over `n`
+/-- **Length 4.** For every odd `n ≥ 5`, the largest collection of strings of length 4 over `n`
 symbols, any two at odd distance, has `4n - 7` strings. -/
-theorem length_four (n : Nat) (hn : n % 2 = 1) (h7 : 7 ≤ n) : Largest n 4 (4 * n - 7) := by
+theorem length_four (n : Nat) (hn : n % 2 = 1) (h5 : 5 ≤ n) : Largest n 4 (4 * n - 7) := by
   refine ⟨?_, fun S h => ?_⟩
   · obtain ⟨S, hS, hl⟩ := lower n 4 (by omega) (by decide)
     exact ⟨S, hS, by rw [hl]; simp [extra]; omega⟩
@@ -1137,12 +1296,14 @@ theorem length_four (n : Nat) (hn : n % 2 = 1) (h7 : 7 ≤ n) : Largest n 4 (4 *
       have hp₀' : p₀ < 4 := Classical.byContradiction fun hc => hp₀ fun hlt => absurd hlt hc
       have hfree : ¬ ∃ y ∈ S, ∃ z ∈ S, dist y z = 1 ∧ sym y p₀ ≠ sym z p₀ := fun he =>
         hp₀ fun _ => he
-      have := free_dir n S h p₀ hp₀' hfree
-      omega
+      by_cases hline : ∃ y ∈ S, ∃ z ∈ S, dist y z = 1
+      · have := free_dir n S h p₀ hp₀' hfree hline; omega
+      · rcases no_lines h hline with h9 | hle <;> omega
 
-/-- For example, 15 and 21 symbols, which are not prime powers. -/
-example : Largest 15 4 53 ∧ Largest 21 4 77 :=
-  ⟨length_four 15 (by decide) (by decide), length_four 21 (by decide) (by decide)⟩
+/-- For example, 5 symbols, and 15 and 21 symbols, which are not prime powers. -/
+example : Largest 5 4 13 ∧ Largest 15 4 53 ∧ Largest 21 4 77 :=
+  ⟨length_four 5 (by decide) (by decide), length_four 15 (by decide) (by decide),
+    length_four 21 (by decide) (by decide)⟩
 
 #print axioms length_four
 

@@ -17,7 +17,7 @@ Parts (a), (b) and (c) are checked by Lean in [`lean/XorPower.lean`](lean/XorPow
 
 Section 7 is about odd n. There, Theorem 2 gives the exact growth rate for every odd prime power n, and a better lower bound for the other odd n. It is checked by Lean in [`lean/Odd.lean`](lean/Odd.lean), except for prime powers that are not primes.
 
-Section 8 settles length 4 for every odd n (Theorem 3: f(4, n) = 4n − 7). Lean checks it for every odd n ≥ 7 in [`lean/Length4.lean`](lean/Length4.lean). The case n = 5 rests on two complete computer searches.
+Section 8 settles length 4 for every odd n (Theorem 3: f(4, n) = 4n − 7). Lean checks it for every odd n ≥ 5 in [`lean/Length4.lean`](lean/Length4.lean).
 
 | On this page | In the Lean file |
 |---|---|
@@ -31,10 +31,10 @@ Section 8 settles length 4 for every odd n (Theorem 3: f(4, n) = 4n − 7). Lean
 | (f) for primes q | `simplex_largest` |
 | (g) | `stack` |
 | (h) for primes Q | `odd_gain`, and `table_15`, …, `table_99` for the rows of the table in Section 7.4 |
-| Theorem 3 for odd n ≥ 7 | `length_four` (in `Length4.lean`) |
+| Theorem 3 (odd n ≥ 5) | `length_four` (in `Length4.lean`) |
 | Lemma A | `lemmaA` |
 | Lemma 4 for ℓ = 4, lines in all four directions | `four_lines` |
-| Section 8.3, a direction without lines | `free_dir` |
+| Section 8.3, a direction without lines | `free_dir` (some line exists), `no_lines` (no line at all) |
 
 ---
 
@@ -245,7 +245,7 @@ The construction also gives concrete collections. For n = 15, the 67 strings of 
 
 Part (a) gives 4n − 7 strings, so we need to show that there are no more. Together with part (c) for multiples of 4 and a complete search for n = 6 (f(4, 6) = 17), this settles length 4 for every n ≥ 4 except n ≡ 2 (mod 4) with n ≥ 10.
 
-The proof combines a lemma about distance 1 (Section 8.2), which holds for every length, with counting for length 4 (Section 8.3). Lean checks the whole proof for n ≥ 7 (`length_four`).
+The proof combines a lemma about distance 1 (Section 8.2), which holds for every length, with counting for length 4 (Section 8.3). Lean checks the whole proof (`length_four`).
 
 ### 8.1 Lines
 
@@ -280,24 +280,30 @@ So a collection with lines in all ℓ directions has at most ℓ(n − 2) + 2 st
 
 ### 8.3 Proof of Theorem 3
 
-Let ℓ = 4 and n odd. If S has lines in all four directions, Lemma 4 gives |S| ≤ 4(n − 1) + 1 − 4 = 4n − 7. So suppose no line has direction p₀. We show |S| ≤ 3n, which is at most 4n − 7 when n ≥ 7.
+Let ℓ = 4 and n ≥ 5 odd. If S has lines in all four directions, Lemma 4 gives |S| ≤ 4(n − 1) + 1 − 4 = 4n − 7. So suppose no line has direction p₀.
 
-Strings from different blocks are at distance 3, so they agree in exactly one place. For each place p, let s_p be the number of strings in blocks of direction p, so s_{p₀} = 0. Let τ be the number of strings that form a block on their own (*single strings*), and c_p the number of different symbols that single strings have at place p. Then |S| = Σ_p s_p + τ.
+Strings from different blocks are at distance 3, so they agree in exactly one place. For each place p, let s_p be the number of strings in blocks of direction p, so s_{p₀} = 0, and let o_p be the number of different symbols that all other strings have at place p. Let τ be the number of strings that form a block on their own (*single strings*). Then |S| = Σ_p s_p + τ.
 
-Fix a place p. The strings of a block of direction p have different symbols at place p, and by Lemma A no string outside the block has one of them there. So the s_p symbols of these strings and the c_p symbols of single strings at place p are all different, and s_p + c_p ≤ n. Hence
+Fix a place p. The strings of a block of direction p have different symbols at place p, and by Lemma A no string outside the block has one of them there. So s_p + o_p ≤ n, and
 
-&nbsp;&nbsp;&nbsp;&nbsp;|S| ≤ Σ_{p≠p₀} (n − c_p) + τ = 3n − Σ_{p≠p₀} c_p + τ,
+&nbsp;&nbsp;&nbsp;&nbsp;|S| ≤ Σ_{p≠p₀} (n − o_p) + τ = 3n − Σ_{p≠p₀} o_p + τ.
 
-and it remains to show τ ≤ Σ_{p≠p₀} c_p.
+*Some line exists.* Let y, z ∈ S differ in place p only, and let q, r be the two places other than p₀ and p. Every single string agrees with y in exactly one place, and by Lemma A not in place p. Let t₀, t_q and t_r be the numbers of single strings that agree with y in place p₀, q and r, so τ = t₀ + t_q + t_r. Single strings that agree with y in the same place agree with each other only there.
 
-Any two single strings agree in exactly one place. Suppose four single strings have the same symbol at place q, and z is a single string with a different symbol there. The four agree pairwise only at q, so z agrees with at most one of them at each of the other three places. But z has to agree with each of the four once. So there are two cases.
+- Those agreeing with y in place p₀ have t₀ different symbols at place p, so o_p ≥ t₀.
+- Those agreeing with y in place r have t_r different symbols at place q, all different from y's. Since y is not on a line in direction q, o_q ≥ t_r + 1.
+- In the same way o_r ≥ t_q + 1.
 
-- (A) All single strings have the same symbol at some place q. Then they agree pairwise only at q, so at a place p ∉ {p₀, q} their symbols are all different, and c_p = τ.
-- (B) No symbol at any place is shared by four single strings. Then c_p ≥ τ/3 for every place p, and the three places p ≠ p₀ give Σ_{p≠p₀} c_p ≥ τ.
+So Σ_{p≠p₀} o_p ≥ τ + 2, and |S| ≤ 3n − 2 ≤ 4n − 7.
 
-Either way |S| ≤ 3n. For n = 5, two complete searches ([`verify.py`](verify.py) and [`search/mc.c`](search/mc.c)) give f(4, 5) = 13 = 4 · 5 − 7. ∎
+*No line at all.* Then all strings are single. Suppose four of them have the same symbol at place q, and z has a different symbol there. The four agree pairwise only at q, so z agrees with at most one of them at each of the other three places. But z has to agree with each of the four once. So there are two cases.
 
-The first version of this section split the second case by the number of directions with lines. The count above is shorter, and it is the one Lean checks.
+- All strings have the same symbol at some place q. Then they have different symbols at any other place, so |S| ≤ n.
+- No symbol at any place is shared by four strings. Fix x ∈ S. Every other string agrees with x in exactly one place, and at most two do so in each place, so |S| ≤ 1 + 4 · 2 = 9.
+
+Both are at most 4n − 7 for n ≥ 5. ∎
+
+The first version of this section gave only |S| ≤ 3n when some direction has no lines. That covers n ≥ 7, and n = 5 rested on computer searches. Lean checks the count above for every odd n ≥ 5, and the searches agree: f(4, 5) = 13 ([`verify.py`](verify.py), [`search/mc.c`](search/mc.c)).
 
 Lemma 4 is the only step that uses that n is odd. For n ≡ 2 (mod 4) and n ≥ 10, the counting still shows that a collection with 4n − 6 strings, the bound of part (b), would need lines in all four directions.
 

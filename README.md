@@ -15,7 +15,7 @@ A paper published in June 2026 ([Füredi, Imolay and Schweitzer](https://doi.org
 
 "Large" means n > ℓ² · 4^(ℓ−1). For the last two rows, f(ℓ, n) is also known within a range of 2 for every large n.
 
-**Length 4** is now settled for every odd n too: f(4, n) = 4n − 7 for all odd n ≥ 5, including counts that are not prime powers such as 15 and 21 ([PROOF.md](PROOF.md#8-length-4-for-odd-n), Section 8). Lean checks this for every odd n ≥ 7.
+**Length 4** is now settled for every odd n too: f(4, n) = 4n − 7 for all odd n ≥ 5, including counts that are not prime powers such as 15 and 21 ([PROOF.md](PROOF.md#8-length-4-for-odd-n), Section 8). Lean checks this for every odd n ≥ 5.
 
 ![Where the exact maximum is now known](figures/status.png)
 
@@ -46,7 +46,7 @@ Along the way: if q is an odd prime power, then f(ℓ, q) = q^k exactly at the l
 | Simplex codes: exact values and growth rate for odd primes | yes | Section 7.2 |
 | The same for odd prime powers that are not primes (9, 25, 27, …) | **no**, computer check for 9, 25 and 27 | Section 7.2 |
 | Stacking, and the bounds for the other odd n | yes, for every row of the table in Section 7.4 | Sections 7.3 and 7.4 |
-| Length 4 for odd n | yes for n ≥ 7; two computer searches for n = 5 | Section 8 |
+| Length 4 for odd n | yes | Section 8 |
 
 No mathematician has reviewed any of this yet. Section 4 deserves the closest look, because only I have checked it.
 
@@ -83,7 +83,7 @@ To trust the Lean part you only need to read the short definitions at the top of
 5. **The planes were a special case.** Alon and Lubetzky used affine planes, and Füredi, Imolay and Schweitzer projective planes. Both are dimension 2. In higher dimensions the same idea (simplex codes) closes the gap completely for odd prime powers. Before posting I looked for this in both papers, in Lubetzky's thesis, in the Left to Solve catalogue and on GitHub, and did not find it.
 6. **Stacking for the other odd n.** No simplex code has 15 symbols. Stacking gives 13.2, the first improvement over 13. I could not reach 14. The bound is limited by the best short collections, and I found no short collections better than those of part (a).
 7. **Why I stopped short of 15 symbols.** Beating 13.2 needs collections over 15 symbols of length 16 or more that beat part (a). At length 16 the best possible one exists exactly when a projective plane of order 15 does, which nobody knows. Merging two of the 16 symbols in the simplex codes over the field with 16 elements does not help either: for dimension 3 or more, an odd collection inside such a code has at most half of its strings. So I turned to short lengths, where I could prove something: length 4 is settled for every odd n (Section 8). The same method does not settle length 5, because a collection of length 5 over 5 symbols can have 16 strings without a single line.
-8. **Checking length 4 in Lean.** The first version of Section 8 had only a written proof. While writing the Lean proof I found a shorter count for collections without lines in some direction, and Section 8.3 now uses it. Lean does not cover n = 5: there the count gives only 3n = 15, so that case still rests on the two complete searches.
+8. **Checking length 4 in Lean.** The first version of Section 8 had only a written proof. While writing the Lean proof I found a shorter count for collections without lines in some direction, but it gave only 3n strings, so n = 5 still rested on the computer searches. Counting the symbols of one line as well gives 3n − 2, and Lean now covers every odd n ≥ 5.
 
 ## Earlier work
 
