@@ -21,6 +21,8 @@ Section 8 settles length 4 for every odd n (Theorem 3: f(4, n) = 4n − 7). Lean
 
 Section 9 settles the remaining cases for even n as far as described above (Theorem 4). Lean checks it in [`lean/Even.lean`](lean/Even.lean), except the planes over 9 and 25 elements, which [`verify.py`](verify.py) checks.
 
+Section 10 (Theorem 5) describes the collections that reach the bound of Theorem 4 (i). Lean does not check it; [`verify.py`](verify.py) tests it on examples.
+
 | On this page | In the Lean file |
 |---|---|
 | (a) | `lower`, `lower_two` |
@@ -378,9 +380,92 @@ Also L ≡ 2 (mod 4), because c ≡ 1 and q + 1 = c(n − 2) + 2 ≡ 2 (mod 4). 
 
 ---
 
-## 10. What is still open
+## 10. The shape of a largest collection
 
-- n ≡ 2 (mod 4) with n ≥ 10, at lengths ℓ ≡ 2 or 3 (mod 4) below the threshold L of Theorem 4 (iii): for example ℓ = 6 and 7 with n = 10. Three values are possible each: ℓ(n − 2) − 1 to ℓ(n − 2) + 1 for ℓ ≡ 2, and ℓ(n − 2) to ℓ(n − 2) + 2 for ℓ ≡ 3. Is the threshold L of Theorem 4 (iii) the true one? For n = 22 it is 510, because 21 is not a prime power.
+This section is about collections that reach the bound of Theorem 4 (i). It does not settle a new value, but it says what a collection of 49 strings of length 6 over 10 symbols would have to look like, and it explains why the planes with a spare symbol in Section 9.3 cannot be shorter than n.
+
+> **Theorem 5.** Let n ≥ 4 and ℓ ≥ 2 be even, and let S be an odd collection with ℓ(n − 2) + 1 strings.
+>
+> - **(a)** At every place p exactly one symbol z_p occurs an even number of times, and z = z₁ … z_ℓ is a partner of S.
+> - **(b)** For places u ≠ v and symbols a ≠ z_u, b ≠ z_v, the number of strings with x_u ∈ {z_u, a} and x_v ∈ {z_v, b} is odd.
+> - **(c)** At every place p, the n − 1 symbols other than z_p occur equally often modulo 4.
+> - **(d)** No direction contains two lines. (A line is a block of Section 8.1 with two or more strings.)
+> - **(e)** If some symbol z_u never occurs at its place u, then ℓ ≥ n.
+> - **(f)** If ℓ ≡ 2 (mod 4), some direction contains no line.
+
+The seeds of Section 9.3 with c = 1 never use the spare symbol, which is their partner, so by (e) no collection that leaves a partner symbol unused can be shorter than n. The gadget collections of Section 1 have a line in every direction, and by (f) that is possible only for ℓ ≡ 0 (mod 4).
+
+**Corollary.** If f(ℓ, n) = ℓ(n − 2) + 1 for an even ℓ, then f(ℓ + 1, n) = (ℓ + 1)(n − 2) + 2. Indeed, (a) gives a partner, and gluing (Section 9.3) to the n strings of length 1 adds n − 1 strings and one place. So for 10 symbols, f(6, 10) = 49 would give f(7, 10) = 58.
+
+### 10.1 Proof of (a)
+
+Take b ∈ S and the vectors v₁, …, v_K of Section 2, K = ℓ(n − 2), which is even. By Lemma 1, the vᵢ and the 1ⱼ form a basis of the vectors with even blocks: each such vector is Σ_{i∈T} vᵢ + Σ_{j∈A} 1ⱼ for exactly one T and A. By the proof of Lemma 1, T is the set of i with product 1 if that set has even size, and its complement otherwise.
+
+Suppose two symbols a, a′ both occur an even number of times at place p. Since |S| is odd, some b ∈ S has neither at p; use it as the base. The vector e(p, a) + e(p, a′) has product 1 with vᵢ exactly when xᵢ has a or a′ at p. That is an even number of i, so T is this set. Then block p of Σ_T vᵢ has μ_p(a) ones at a, μ_p(a′) ones at a′, and |T| at b_p, all even, so it is 0. But block p of e(p, a) + e(p, a′) + Σ_A 1ⱼ is nonzero. This contradiction shows that at most one symbol per place has even frequency. Since |S| is odd and n is even, an odd number of symbols have odd frequency, so exactly one has even frequency.
+
+Let u = Σ_{y∈S} y, the sum of all string vectors. Block p of u has ones exactly at the symbols of odd frequency, so u + Σ_p 1_p is the vector of z. For x ∈ S, x · y = ℓ − d(x, y) is odd for y ≠ x and x · x = ℓ is even, so u · x ≡ |S| − 1 = ℓ(n − 2) is even. Also (Σ_p 1_p) · x = ℓ is even. So z · x is even, that is, z and x agree at an even number of places, and d(z, x) is even. ∎
+
+From now on rename the symbols at each place so that z = 00…0. Then every string has an even number of nonzero places, 0 occurs an even number of times at every place, and every other symbol an odd number of times. Write A_{u,a} for the set of strings with x_u ∈ {0, a}.
+
+### 10.2 Proof of (b)
+
+Take b ∈ S with b_u ∉ {0, a}. It exists because a third symbol occurs at place u. Let X = S ∖ A_{u,a} and Y = S ∖ A_{v,b}. Both |X| and |Y| are even (odd minus odd), and b ∈ X.
+
+The vector g = e(u, 0) + e(u, a) has product 1 with vᵢ exactly when xᵢ ∈ A_{u,a}, an odd number of i. So g = Σ_T vᵢ + Σ_A 1ⱼ with T = X ∖ {b}, of odd size. The vector g′ = e(v, 0) + e(v, b) has product 1 with vᵢ exactly when xᵢ ∈ A_{v,b} if b_v ∉ {0, b}, and exactly when xᵢ ∉ A_{v,b} otherwise. In both cases T′ = Y ∖ {b}. Now g · g′ = 0, because they live in different blocks, and the 1ⱼ are orthogonal to all vectors with even blocks, so
+
+&nbsp;&nbsp;&nbsp;&nbsp;0 = (Σ_T vᵢ) · (Σ_{T′} vᵢ) = |T| · |T′| − |T ∩ T′|.
+
+Since |T| is odd, this says |T′| ≡ |T ∩ T′|, that is, |Y| ≡ |X ∩ Y|, which is even. And |X ∩ Y| = |S| − |A_{u,a}| − |A_{v,b}| + |A_{u,a} ∩ A_{v,b}| ≡ 1 + 1 + 1 + |A_{u,a} ∩ A_{v,b}|. So |A_{u,a} ∩ A_{v,b}| is odd. ∎
+
+### 10.3 Classes, and proof of (c)
+
+Fix a place u. For a symbol a ≠ 0 let C_a be the set of strings with a at u (the *class* of a), and for j ≠ u let φ_j(a) be the set of symbols that occur an odd number of times at place j among the strings of C_a.
+
+**Lemma 7.** For symbols a, a′ ≠ 0 and every place j ≠ u, the sets φ_j(a) and φ_j(a′) are equal or complementary. They are complementary at an even number of places j.
+
+*Proof.* Write N(a, c) for the number of strings with a at u and c at j. By (b), N(a, c) + N(a, 0) ≡ 1 + N(0, c) + N(0, 0) for every c ≠ 0, and the same holds for a′. So N(a, c) + N(a′, c) ≡ N(a, 0) + N(a′, 0) for every c ≠ 0, and trivially for c = 0. The parity of N(a, c) + N(a′, c) does not depend on c, which is the first claim.
+
+For the second, delete place u. Each x ∈ S becomes a vector r_x with ℓ − 1 blocks, and z becomes o. Since ℓ − 1 is odd, r_x · r_x = 1, and for x ≠ y, r_x · r_y = (ℓ − 1) − d(x, y) + [x_u ≠ y_u], which is 1 if x and y are in different classes (counting the strings with 0 at u as one class) and 0 otherwise. Also o · o = 1 and o · r_x = 1 exactly when x_u = 0. On the strings, the Gram matrix is I + J + (one all-ones block per class), so a vector w in its kernel satisfies w = (Σw) · 1 + Σ_classes (w · χ_C) χ_C and is constant on classes. Using that the class of 0 has even size and the others odd size, the kernel of the (|S| + 1) × (|S| + 1) Gram matrix consists of the vectors that are 0 on o and on the class of 0, constant on the other classes, and 1 on an even number of them. So it has dimension n − 2, and the rank is |S| + 1 − (n − 2) = (ℓ − 1)(n − 2) + 2.
+
+All these vectors lie in the space U of vectors whose blocks all have the same parity. It has dimension (ℓ − 1)(n − 1) + 1, and the vectors of U orthogonal to all of U are the sums of an even number of the 1ⱼ (n is even), a space R of dimension ℓ − 2. Since the rank found above equals dim U − dim R, the span V of our vectors satisfies V + R = U. So a vector of V orthogonal to all of V is orthogonal to all of U, and lies in R.
+
+The vector f = Σ_{x ∈ C_a ∪ C_{a′}} r_x is such a vector: |C_a| and |C_{a′}| are odd, so f · r_y = 1 + 1 for y in C_a or C_{a′} and 1 + 1 for all other y, and f · o = 0. So f is a sum of an even number of the 1ⱼ. Its block j is the symmetric difference of φ_j(a) and φ_j(a′), so they are complementary at an even number of places. ∎
+
+*Proof of (c).* For a, a′ ≠ 0 write g = e(u, a) + e(u, a′) in the basis of Section 10.1, with a base b that has neither a nor a′ at u. As there, T is the set of strings in C_a ∪ C_{a′}, of even size μ_u(a) + μ_u(a′). Comparing blocks, A is the set of places where φ_j(a) and φ_j(a′) are complementary, of even size by Lemma 7. With Q(v) = |v|/2 modulo 2 as in Section 3, Q(vᵢ) = 1, Q(1ⱼ) = n/2 and Q(g) = 1, so
+
+&nbsp;&nbsp;&nbsp;&nbsp;1 = Q(g) = |T| + |T|(|T| − 1)/2 + |A| · n/2 ≡ |T|(|T| + 1)/2 (mod 2).
+
+As |T| is even, |T| ≡ 2 (mod 4), so μ_u(a) ≡ μ_u(a′) (mod 4). ∎
+
+### 10.4 Proofs of (d), (e) and (f)
+
+*(d).* Let B and B′ be lines in direction p, and y ∈ B, y′ ∈ B′. By Lemma A no other string has y_p or y′_p at place p, so their classes are {y} and {y′}. By Lemma 7 the sets {y_j} and {y′_j} are equal or complementary at each place j ≠ p, and with n ≥ 4 they must be equal. So y and y′ differ only at p, and B = B′. ∎
+
+*(e).* Suppose no string has 0 at place u. For a ≠ 0, a place v ≠ u and every c ≠ 0, (b) says that N(a, c) + N(a, 0) is odd (with N counting strings with a at u and c or 0 at v). If N(a, 0) is even, every nonzero symbol occurs at v in C_a, so |C_a| ≥ n − 1. Every string of C_a has an even number of zeros, all outside u, so the sum of N(a, 0) over the ℓ − 1 places v ≠ u is even. As ℓ − 1 is odd, some N(a, 0) is even. So each of the n − 1 classes has at least n − 1 strings, and ℓ(n − 2) + 1 ≥ (n − 1)² = n(n − 2) + 1. ∎
+
+*(f).* Suppose every direction contains a line. By (d) there is exactly one, B_p, using the symbols Λ_p at place p and the common symbols b^p_j at the other places j. Two strings of B_p differ only at p and both have an even number of nonzero places, so Λ_p does not contain 0, and an odd number of the b^p_j (j ≠ p) are nonzero.
+
+Fix j and a symbol c ≠ 0. Use Lemma 7 at place j, comparing the class C_c with the class {y} of a string y of B_j, whose sets are {b^j_q}. The class C_c contains all of B_q exactly when b^q_j = c, and then its set at q contains Λ_q, so it is the complement of {b^j_q}. Otherwise no string of C_c has a symbol of Λ_q at q, and its set at q is {b^j_q}. So the number n_j(c) of lines B_q (q ≠ j) whose strings have c at j is even.
+
+Now pick y_p ∈ B_p for every p. For strings with an even number of nonzero places, d(x, y) has the parity of the number of places where both are nonzero and different. For y_p and y_q (p ≠ q) such places are: p, if b^q_p ≠ 0; q, if b^p_q ≠ 0; and the places j ∉ {p, q} with b^p_j, b^q_j nonzero and different. Add up over all pairs. The first two kinds give Σ_p #{q : b^p_q ≠ 0}, a sum of ℓ odd numbers, so ≡ ℓ. At a place j, the third kind counts the pairs of lines with nonzero, different symbols at j, which is C(m, 2) − Σ_c C(n_j(c), 2) with m = Σ_c n_j(c). For even numbers C(m, 2) ≡ m/2, so this is ≡ m/2 − Σ_c n_j(c)/2 = 0. All distances are odd, so
+
+&nbsp;&nbsp;&nbsp;&nbsp;ℓ(ℓ − 1)/2 ≡ ℓ (mod 2),
+
+that is, ℓ ≡ 0 or 3 (mod 4). ∎
+
+### 10.5 Consequences for the open lengths
+
+Let n ≡ 2 (mod 4) and ℓ ≡ 2 (mod 4) with ℓ < n, for example ℓ = 6 and n = 10. A collection with ℓ(n − 2) + 1 strings would have a direction without lines (f), and every place would use its partner symbol (e). There is at most one line in every direction (d), and the frequencies obey (c).
+
+Line-free directions that use the partner symbol do occur: a SAT solver found a collection of 25 strings of length 6 over 6 symbols with lines in one direction only, and four line-free directions that all use the partner symbol (in [`verify.py`](verify.py)). So Theorem 5 alone does not decide f(6, 10), and no complete search for 49 strings has been done.
+
+[`verify.py`](verify.py) checks (a)–(f) and Lemma 7 on all collections of this repository that reach ℓ(n − 2) + 1, and on the two collections of 25 strings found by the solver. Lean does not check Theorem 5.
+
+---
+
+## 11. What is still open
+
+- n ≡ 2 (mod 4) with n ≥ 10, at lengths ℓ ≡ 2 or 3 (mod 4) below the threshold L of Theorem 4 (iii): for example ℓ = 6 and 7 with n = 10. Three values are possible each: ℓ(n − 2) − 1 to ℓ(n − 2) + 1 for ℓ ≡ 2, and ℓ(n − 2) to ℓ(n − 2) + 2 for ℓ ≡ 3. Is the threshold L of Theorem 4 (iii) the true one? For n = 22 it is 510, because 21 is not a prime power. Section 10 describes the shape a collection reaching ℓ(n − 2) + 1 at such a length would need, and shows that reaching it at an even length ℓ gives the top value at ℓ + 1 as well.
 - ℓ ≡ 2 or 3 (mod 4) and large odd n: Section 4 leaves three possible values each.
 - Odd n that are not prime powers: is x(n) = n − 1? By Section 7.3 it would be enough to find, for longer and longer lengths c, collections of c(n − 1) − o(c) strings. Stacking alone cannot do this, because it keeps the ratio of the inner collection.
 - When is the bound (e) reached? Let n be odd and suppose some collection has ℓ(n − 1) + 1 strings. Then for any two places i ≠ j and any symbols a, b, the number of strings with a at place i and b at place j is odd. In particular there are at least n² strings, so ℓ ≥ n + 1. For ℓ = n + 1 every such number is exactly 1, which makes the collection a projective plane of order n. So f(16, 15) = 225 holds exactly when a projective plane of order 15 exists, which nobody knows.

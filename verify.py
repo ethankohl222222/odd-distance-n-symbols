@@ -209,6 +209,71 @@ def plane_seed(n):
     return simplex(q, 2), (q,) * (q + 1)
 
 
+def blocks(S):
+    """Section 8.1: for each place, the lines (blocks of two or more strings differing only there)."""
+    found = {}
+    for x, y in combinations(S, 2):
+        diff = [p for p in range(len(x)) if x[p] != y[p]]
+        if len(diff) == 1:
+            found.setdefault(diff[0], []).append({x, y})
+    lines = {}
+    for p, pairs in found.items():
+        merged = []
+        for pair in pairs:
+            hit = [m for m in merged if m & pair]
+            new = set(pair).union(*hit) if hit else set(pair)
+            merged = [m for m in merged if not (m & pair)] + [new]
+        lines[p] = merged
+    return lines
+
+
+def shape(S, n):
+    """Check the six parts of Theorem 5 (Section 10) on a collection of l(n-2)+1 strings, l and n even.
+    Returns a dict part -> True/False."""
+    l = len(S[0])
+    res = {}
+    freq = [[sum(1 for x in S if x[p] == a) for a in range(n)] for p in range(l)]
+    evens = [[a for a in range(n) if freq[p][a] % 2 == 0] for p in range(l)]
+    res["a"] = all(len(e) == 1 for e in evens)
+    if not res["a"]:
+        return res
+    z = tuple(e[0] for e in evens)
+    res["a"] &= all(d(x, z) % 2 == 0 for x in S)
+    # relabel so that the partner is 0...0
+    S = [tuple(0 if a == z[p] else (z[p] if a == 0 else a) for p, a in enumerate(x)) for x in S]
+    res["b"] = all(sum(1 for x in S if x[u] in (0, a) and x[v] in (0, b)) % 2 == 1
+                   for u in range(l) for v in range(l) if u != v
+                   for a in range(1, n) for b in range(1, n))
+    res["c"] = all(len({sum(1 for x in S if x[p] == a) % 4 for a in range(1, n)}) == 1 for p in range(l))
+    lemma7 = True
+    for u in range(l):
+        par = {}
+        for a in range(1, n):
+            C = [x for x in S if x[u] == a]
+            par[a] = [frozenset(c for c in range(n) if sum(1 for x in C if x[j] == c) % 2)
+                      for j in range(l) if j != u]
+        for a, b in combinations(range(1, n), 2):
+            comp = 0
+            for A, B in zip(par[a], par[b]):
+                if A != B:
+                    lemma7 &= A == frozenset(range(n)) - B
+                    comp += 1
+            lemma7 &= comp % 2 == 0
+    res["lemma 7"] = lemma7
+    lines = blocks(S)
+    res["d"] = all(len(v) == 1 for v in lines.values())
+    zero_free = [p for p in range(l) if all(x[p] != 0 for x in S)]
+    res["e"] = not zero_free or l >= n
+    res["f"] = l % 4 != 2 or len(lines) < l
+    return res
+
+
+SAT_66 = ["000011 000102 001113 002113 003113 004003 004121 004131 004141 004151 004212 004312 004412 "
+          "004512 005113 010004 020004 030004 040004 050004 100005 200005 300005 400005 500005",
+          "001111 010002 111223 112124 112215 211333 213134 213315 311443 314144 314415 411553 415154 "
+          "415515 500113 501014 501105 512221 513331 514441 515551 521112 531112 541112 551112"]
+
+
 def lemma4_steps(S, n):
     """Section 8.2: the vectors d_B for one block per direction lie in U, are orthogonal to every string,
     and have Gram matrix J - I. Returns the number of directions with lines, or None if a step fails."""
@@ -287,7 +352,7 @@ def main():
                 counts[w[i], w[j]] = counts.get((w[i], w[j]), 0) + 1
             good &= len(counts) == q * q and all(c % 2 == 1 for c in counts.values())
     report("simplex codes meet the bound, and every pair of places shows every pair of symbols an odd "
-           "number of times (Section 10)", good)
+           "number of times (Section 11)", good)
     inner = build(5, 15)
     S = stack(simplex(67, 2), inner)
     report("stacking: 67 strings of length 5 into the 67-ary simplex code gives 4489 strings of length 340 "
@@ -344,6 +409,25 @@ def main():
            len(inner) == 102 and all_odd(inner) and len(T) == 10201 == 510 * 20 + 1
            and len(T[0]) == 510 and all(d(p, t) % 2 == 0 for t in T)
            and all(d(T[i], T[j]) % 2 == 1 for i, j in pairs))
+    examples = [(build(l, n), n) for l in (4, 8, 12) for n in (4, 6, 8, 10, 12, 14)]
+    for n in (6, 10, 14):
+        T, p = plane_seed(n)
+        examples.append((T, n))
+        if n <= 10:
+            examples += [(glue(build(r, n), T, p), n) for r in (4, 8)]
+    examples += [([tuple(map(int, w)) for w in s.split()], 6) for s in SAT_66]
+    good = True
+    for S, n in examples:
+        l = len(S[0])
+        good &= len(S) == l * (n - 2) + 1 and all_odd_fast(S, n) and all(shape(S, n).values())
+    report(f"Theorem 5 (Section 10): parts (a)-(f) and Lemma 7 hold on {len(examples)} collections of "
+           "l(n-2)+1 strings (l = 4..18, n = 4..14), including two of 25 strings of length 6 over 6 "
+           "symbols found by a SAT solver", good)
+    S = [tuple(map(int, w)) for w in SAT_66[1].split()]
+    lines = blocks(S)
+    report("the second of these has lines in one direction only, and its line-free directions 0, 2, 3, 4 "
+           "use the partner symbol (so Theorem 5 (e) and (f) do not combine into a contradiction)",
+           sorted(lines) == [1] and all(any(x[p] == 0 for x in S) for p in (0, 2, 3, 4)))
     print("\nall checks passed" if ok else "\nSOME CHECKS FAILED")
     return ok
 
