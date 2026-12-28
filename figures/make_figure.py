@@ -13,6 +13,7 @@ EXACT, LATER, CLOSE, OPEN, KNOWN = "#257de0", "#9cc4f2", "#f2c14e", "#e4e4e4", "
 def status(l, n):
     if (n == 4 and l <= 7) or (l, n) in ((6, 5), (8, 7), (10, 9), (12, 11), (14, 13)): return KNOWN
     if l == 3 or n == 4 or (n % 4 == 0 and l % 4 != 2) or (n % 2 == 0 and l % 4 == 1): return EXACT
+    if (l == 4 and (n % 2 == 1 or n == 6)) or (l, n) == (5, 5): return EXACT
     if l % 4 in (0, 1): return LATER
     if n % 2 == 0: return CLOSE
     return OPEN

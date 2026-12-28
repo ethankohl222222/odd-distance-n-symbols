@@ -17,6 +17,8 @@ Parts (a), (b) and (c) are checked by Lean in [`lean/XorPower.lean`](lean/XorPow
 
 Section 7 is about odd n. There, Theorem 2 gives the exact growth rate for every odd prime power n, and a better lower bound for the other odd n. It is checked by Lean in [`lean/Odd.lean`](lean/Odd.lean), except for prime powers that are not primes.
 
+Section 8 settles length 4 for every odd n (Theorem 3: f(4, n) = 4n − 7). It has a written proof and a computer search for n = 5, but Lean does not check it.
+
 | On this page | In the Lean file |
 |---|---|
 | (a) | `lower`, `lower_two` |
@@ -233,7 +235,74 @@ The construction also gives concrete collections. For n = 15, the 67 strings of 
 
 ---
 
-## 8. What is still open
+## 8. Length 4 for odd n
+
+> **Theorem 3.** For every odd n ≥ 5, f(4, n) = 4n − 7.
+
+Part (a) gives 4n − 7 strings, so we need to show that there are no more. Together with part (c) for multiples of 4 and a complete search for n = 6 (f(4, 6) = 17), this settles length 4 for every n ≥ 4 except n ≡ 2 (mod 4) with n ≥ 10.
+
+The proof combines a lemma about distance 1 (Section 8.2), which holds for every length, with counting for length 4 (Section 8.3).
+
+### 8.1 Lines
+
+Let S be an odd collection of length ℓ. A *line* is a pair of strings at distance 1. Its *direction* is the place where they differ. Being at distance at most 1 is an equivalence relation on S, because d(x, y) = d(y, z) = 1 forces d(x, z) ≤ 2, and 2 is even. Call its classes *blocks*. The strings of a block with two or more strings all differ at the same place, since d(x, y) = d(y, z) = 1 at different places would give d(x, z) = 2. That place is the *direction* of the block. Its strings agree everywhere else, and A(B) denotes their symbols at that place.
+
+**Lemma A.** Let B be a block with two or more strings and direction i, and let x ∈ S be outside B. Then x_i ∉ A(B).
+
+*Proof.* For y ∈ B, the number of places where x and y agree is [x_i = y_i] plus the number of places j ≠ i where x agrees with the common symbol of B. The second term is the same for all y ∈ B, and the total has the same parity, ℓ − 1, for all y. Since y_i takes at least two values, [x_i = y_i] cannot change with y, so it is 0. ∎
+
+### 8.2 Lines in many directions
+
+**Lemma 4.** Let n be odd. If S has lines in k different directions, then |S| ≤ ℓ(n − 1) + 1 − k if k is even, and |S| ≤ ℓ(n − 1) + 2 − k if k is odd.
+
+*Proof.* If ℓ is even, add a place where every string has the same symbol, from an alphabet with one symbol. This changes no distance, and the counting below goes through with blocks of size n and one block of size 1. So the number of blocks is odd. As in Section 4, the strings are orthonormal vectors. They lie in the space U of vectors whose blocks all have the same parity, and dim U = ℓ(n − 1) + 1. U is nondegenerate: its orthogonal complement consists of the sums Σ_{j∈J} 1ⱼ with |J| even, and since all blocks have odd size, such a sum is in U only if J is empty. So the vectors in U orthogonal to all strings form a space D of dimension ℓ(n − 1) + 1 − |S|, and it suffices to find k − [k odd] independent vectors in D.
+
+Let B be a block with two or more strings, direction i and common symbols b_j (j ≠ i). Put
+
+&nbsp;&nbsp;&nbsp;&nbsp;d_B = Σ_{j≠i} (1ⱼ + e(j, b_j)),
+
+summed over the original places j ≠ i. (In the string obtained from a string of B by writing a new symbol at place i, these are the old symbols, plus all-ones blocks.)
+
+- *d_B ∈ U*: block i is 0, and every other block has n − 1 ones, an even number.
+- *d_B is orthogonal to every x ∈ S*: d_B · x̂ = (ℓ − 1) + (number of places j ≠ i with x_j = b_j). For x ∈ B this is 2(ℓ − 1). For x ∉ B, Lemma A says x agrees with any y ∈ B exactly at those places j ≠ i, so their number has the parity of ℓ − 1. Either way the product is 0.
+- *Different directions*: if B′ has direction i′ ≠ i and common symbols b′, then d_B · d_B′ = Σ_{j∉{i,i′}} (n + 2 + [b_j = b′_j]). By Lemma A, the number of places j ∉ {i, i′} with b_j = b′_j is the number of places where a string of B and a string of B′ agree, which has the parity of ℓ − 1. So d_B · d_B′ = (ℓ − 2) + (ℓ − 1) = 1 modulo 2.
+- *Norm*: d_B · d_B = (ℓ − 1)(n + 3) = 0 modulo 2.
+
+Take one such block for each of the k directions. Their vectors d_B have the k × k Gram matrix with 0 on the diagonal and 1 elsewhere. Modulo 2 this matrix squares to the identity when k is even, and has the all-ones vector in its kernel and rank k − 1 when k is odd. ∎
+
+So a collection with lines in all ℓ directions has at most ℓ(n − 2) + 2 strings for odd ℓ and ℓ(n − 2) + 1 for even ℓ. For ℓ ≡ 0, 1 (mod 4) this is the size of the collections in part (a), which do have lines in every direction. A collection that beats part (a) at these lengths must avoid lines in some direction.
+
+### 8.3 Proof of Theorem 3
+
+Let ℓ = 4 and n odd. If S has lines in all four directions, Lemma 4 gives |S| ≤ 4(n − 1) + 1 − 4 = 4n − 7. So suppose some direction has no line.
+
+Strings from different blocks are at distance 3, so they agree in exactly one place. Let M be the set of directions of blocks with two or more strings, so |M| ≤ 3. For p ∈ M let s_p be the number of strings in such blocks with direction p, and let τ be the number of strings that form a block on their own (*single strings*). Then |S| = Σ_{p∈M} s_p + τ.
+
+Fix p ∈ M. By Lemma A, the symbols in A(B), for the blocks B of direction p, appear at place p only in B. In particular these sets are disjoint. Let r_p be the number of symbols that appear at place p in the other strings. Then s_p + r_p ≤ n, so
+
+&nbsp;&nbsp;&nbsp;&nbsp;|S| ≤ |M| n − Σ_{p∈M} r_p + τ.
+
+Any two single strings agree in exactly one place. Suppose four single strings have the same symbol at place q, and z is a single string with a different symbol there. The four agree pairwise only at q, so at every other place their symbols are distinct. Then z agrees with at most three of them, one per remaining place, but it has to agree with each of them once. So there are two cases.
+
+- (A) All single strings have the same symbol at some place q. Then at every other place their symbols are distinct, so τ ≤ n and r_p ≥ τ for p ∈ M ∖ {q}.
+- (B) At every place, each symbol is shared by at most three single strings. Then r_p ≥ ⌈τ/3⌉ for p ∈ M. Moreover a single string agrees with each other single string exactly once, and with at most two of them at each place, so τ ≤ 9.
+
+Putting these bounds into the inequality above:
+
+| \|M\| | case (A) | case (B) |
+|---|---|---|
+| 3 | at most 3n − 2τ + τ ≤ 3n | at most 3n − 3⌈τ/3⌉ + τ ≤ 3n |
+| 2 | at most 2n | at most 2n − 2⌈τ/3⌉ + τ ≤ 2n + 3 |
+| 1 | at most n + τ ≤ 2n | at most n + 9 |
+| 0 | at most n | at most 9 |
+
+For n ≥ 5 every entry is at most 3n, and 3n ≤ 4n − 7 when n ≥ 7. For n = 5, a complete search ([`verify.py`](verify.py)) gives f(4, 5) = 13 = 4 · 5 − 7. ∎
+
+Lemma 4 is the only step that uses that n is odd. For n ≡ 2 (mod 4) and n ≥ 10, the counting still shows that a collection with 4n − 6 strings, the bound of part (b), would need lines in all four directions.
+
+---
+
+## 9. What is still open
 
 - ℓ ≡ 2 (mod 4), ℓ ≥ 6, n ≥ 8 a multiple of 4: is the maximum ℓ(n − 2) − 1 or ℓ(n − 2)?
 - ℓ ≡ 2 or 3 (mod 4) and large n that is not a multiple of 4: Section 4 leaves three possible values each.
@@ -243,3 +312,5 @@ The construction also gives concrete collections. For n = 15, the 67 strings of 
   *Proof.* Let ℓ be odd. (For even ℓ, first add a place where every string has the same symbol. This changes no distance and keeps the count.) Let M be the matrix whose rows are the vectors of the strings. Then MMᵀ = I modulo 2, so P = MᵀM is the orthogonal projection onto the row space W. W lies in the space U of vectors whose blocks all have the same parity, and dim U = ℓ(n − 1) + 1 = dim W, so W = U. Its orthogonal complement is spanned by the vectors 1ᵢ + 1ⱼ. The vector e(j, b) splits as (e(j, b) + Σ_{i≠j} 1ᵢ) + Σ_{i≠j} 1ᵢ. The first part is in U because n is odd, and the second is orthogonal to U because ℓ − 1 is even. So P e(j, b) = e(j, b) + Σ_{i≠j} 1ᵢ. Its entry at (i, a) with i ≠ j is 1, and that entry is the number of strings with a at place i and b at place j, modulo 2. ∎
 
 - Exact values for odd n away from the simplex lengths. Sections 1–4 do not settle them, and for small lengths other constructions can be larger: f(8, 7) = 49 from a projective plane, while (a) gives 41.
+- Length 5 for odd n. Complete searches give f(5, 5) = 17 = 5 · 5 − 8 (the program [`search/mc.c`](search/mc.c)), and Lemma 4 shows that a collection with more than 5n − 8 strings has lines in at most three directions. But collections without any line can be large (16 strings for n = 5), so the counting of Section 8.3 does not carry over. In every case computed so far with length at most n (length 4 with n ≤ 9, and f(5, 5)), part (a) is optimal, and so far a gain has only appeared from length n + 1 on, as with projective planes.
+- Lemma 4 also says something about the growth rate: collections of length ℓ with ℓ(n − 1) − o(ℓ) strings have lines in only o(ℓ) directions. Simplex codes have no lines at all.

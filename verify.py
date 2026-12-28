@@ -197,6 +197,33 @@ def smallest_c(n):
     return c
 
 
+def lemma4_steps(S, n):
+    """Section 8.2: the vectors d_B for one block per direction lie in U, are orthogonal to every string,
+    and have Gram matrix J - I. Returns the number of directions with lines, or None if a step fails."""
+    l = len(S[0])
+    e = lambda i, a: 1 << (i * n + a)
+    ones = lambda i: sum(e(i, a) for a in range(n))
+    X = [sum(e(i, a) for i, a in enumerate(s)) for s in S]
+    dot = lambda u, w: bin(u & w).count("1") % 2
+    blocks = {}
+    for x, y in combinations(S, 2):
+        diff = [i for i in range(l) if x[i] != y[i]]
+        if len(diff) == 1 and diff[0] not in blocks:
+            blocks[diff[0]] = x
+    D = []
+    for i, b in blocks.items():
+        d = 0
+        for j in range(l):
+            if j != i: d ^= ones(j) ^ e(j, b[j])
+        parities = {bin((d >> (j * n)) & ((1 << n) - 1)).count("1") % 2 for j in range(l)}
+        if parities != {0} or any(dot(d, x) for x in X): return None
+        D.append(d)
+    k = len(D)
+    if any(dot(D[a], D[b]) != (a != b) for a in range(k) for b in range(k)): return None
+    if len(S) > l * (n - 1) + 1 - k + (k % 2): return None
+    return k
+
+
 TABLE = {15: 5, 21: 5, 33: 5, 35: 5, 39: 17, 45: 9, 51: 9, 55: 9, 57: 5, 63: 5, 65: 5, 69: 5, 75: 5,
          77: 9, 85: 33, 87: 17, 91: 21, 93: 5, 95: 5, 99: 5}
 
@@ -248,13 +275,23 @@ def main():
                 counts[w[i], w[j]] = counts.get((w[i], w[j]), 0) + 1
             good &= len(counts) == q * q and all(c % 2 == 1 for c in counts.values())
     report("simplex codes meet the bound, and every pair of places shows every pair of symbols an odd "
-           "number of times (Section 8)", good)
+           "number of times (Section 9)", good)
     inner = build(5, 15)
     S = stack(simplex(67, 2), inner)
     report("stacking: 67 strings of length 5 into the 67-ary simplex code gives 4489 strings of length 340 "
            "over 15 symbols, all 10,073,316 distances odd (part (a) gives 4421)",
            len(inner) == 67 and all_odd(inner) and len(S) == 4489 and len(S[0]) == 340
            and max(max(w) for w in S) < 15 and all_odd_fast(S, 15) and 340 * 13 + eps(340) == 4421)
+    report("length 4 (Section 8): complete search gives f(4, 5) = 13 = 4*5 - 7 and f(4, 6) = 17 = 4*6 - 7",
+           exhaustive(4, 5) == 13 and exhaustive(4, 6) == 17)
+    best55 = [tuple(map(int, w)) for w in "00000 10000 32344 24144 23144 32444 21144 32244 30104 32003 "
+              "32002 32001 22040 20130 20120 20110 40000".split()]
+    good = all_odd(best55) and len(best55) == 17 and lemma4_steps(best55, 5) == 5
+    for n in (5, 7, 9):
+        for l in range(3, 10):
+            good &= lemma4_steps(build(l, n), n) == l
+    report("Lemma 4 (Section 8.2): its vectors d_B behave as claimed on part (a) collections (n = 5, 7, 9, "
+           "l = 3..9) and on a largest collection for l = n = 5", good)
     good = True
     for n in range(15, 100, 2):
         if factor_prime_power(n):
