@@ -4,6 +4,7 @@
     python3 verify.py            run all checks (takes a few seconds)
     python3 verify.py show 5 6   print the collection built for length 5 over 6 symbols
 """
+import os
 import sys
 from itertools import combinations, product
 from math import comb
@@ -428,6 +429,39 @@ def main():
     report("the second of these has lines in one direction only, and its line-free directions 0, 2, 3, 4 "
            "use the partner symbol (so Theorem 5 (e) and (f) do not combine into a contradiction)",
            sorted(lines) == [1] and all(any(x[p] == 0 for x in S) for p in (0, 2, 3, 4)))
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "search", "length6"))
+    from cases import cases as split_cases
+    from placetypes import types as split_types
+    expected = [(4,) + (5,) * 9, (6, 19) + (3,) * 8, (6, 15, 7) + (3,) * 7, (6, 11, 11) + (3,) * 7,
+                (6, 11, 7, 7) + (3,) * 6, (6, 7, 7, 7, 7) + (3,) * 5, (8,) + (5,) * 8 + (1,),
+                (10, 15) + (3,) * 8, (10, 11, 7) + (3,) * 7, (10, 7, 7, 7) + (3,) * 6, (14, 11) + (3,) * 8,
+                (14, 7, 7) + (3,) * 7, (18, 7) + (3,) * 8, (22,) + (3,) * 9]
+    cs = split_cases(10)
+    counts = [len(split_types(c, 10)) for c in cs]
+    report("Section 11: the case split for length 6 over 10 symbols gives exactly the 14 cases listed, with "
+           "38, 11 (m0 = 6), 3 and 14 type patterns, 194 in all",
+           cs == expected and sum(counts) == 194 and counts[0] == 38 and counts[6] == 3
+           and all(counts[k] == 11 for k in range(1, 6)) and all(counts[k] == 14 for k in range(7, 14)))
+    good, seen = True, 0
+    for S in [plane_seed(6)[0]] + [[tuple(map(int, w)) for w in s.split()] for s in SAT_66]:
+        z = [next(a for a in range(6) if sum(x[p] == a for x in S) % 2 == 0) for p in range(6)]
+        S = [tuple(0 if a == z[p] else (z[p] if a == 0 else a) for p, a in enumerate(x)) for x in S]
+        lines = blocks(S)
+        for u in range(6):
+            if u in lines:
+                continue
+            seen += 1
+            size = {a: sum(x[u] == a for x in S) for a in range(6)}
+            case = (size[0],) + tuple(sorted((size[a] for a in range(1, 6)), reverse=True))
+            ty = []
+            for v in range(6):
+                if v != u:
+                    par = [sum(1 for x in S if x[u] == 0 and x[v] == b) % 2 for b in range(6)]
+                    t = sum(par[1:])
+                    ty.append(t if par[0] else 5 - t)
+            good &= case in split_cases(6) and tuple(sorted(ty)) in split_types(case, 6)
+    report(f"Section 11: the same case split for 6 symbols admits all {seen} line-free places of the known "
+           "collections of 25 strings of length 6 (pattern and place types)", good and seen == 12)
     print("\nall checks passed" if ok else "\nSOME CHECKS FAILED")
     return ok
 

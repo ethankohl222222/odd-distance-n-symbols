@@ -23,6 +23,8 @@ Section 9 settles the remaining cases for even n as far as described above (Theo
 
 Section 10 (Theorem 5) describes the collections that reach the bound of Theorem 4 (i). Lean does not check it; [`verify.py`](verify.py) tests it on examples.
 
+Section 11 (Theorem 6) uses it, together with a computer search, to show f(6, 10) ≤ 48.
+
 | On this page | In the Lean file |
 |---|---|
 | (a) | `lower`, `lower_two` |
@@ -457,15 +459,55 @@ that is, ℓ ≡ 0 or 3 (mod 4). ∎
 
 Let n ≡ 2 (mod 4) and ℓ ≡ 2 (mod 4) with ℓ < n, for example ℓ = 6 and n = 10. A collection with ℓ(n − 2) + 1 strings would have a direction without lines (f), and every place would use its partner symbol (e). There is at most one line in every direction (d), and the frequencies obey (c).
 
-Line-free directions that use the partner symbol do occur: a SAT solver found a collection of 25 strings of length 6 over 6 symbols with lines in one direction only, and four line-free directions that all use the partner symbol (in [`verify.py`](verify.py)). So Theorem 5 alone does not decide f(6, 10), and no complete search for 49 strings has been done.
+Line-free directions that use the partner symbol do occur: a SAT solver found a collection of 25 strings of length 6 over 6 symbols with lines in one direction only, and four line-free directions that all use the partner symbol (in [`verify.py`](verify.py)). So Theorem 5 alone does not decide f(6, 10). Section 11 combines it with a computer search and shows that 49 strings are impossible.
 
 [`verify.py`](verify.py) checks (a)–(f) and Lemma 7 on all collections of this repository that reach ℓ(n − 2) + 1, and on the two collections of 25 strings found by the solver. Lean does not check Theorem 5.
 
 ---
 
-## 11. What is still open
+## 11. Length 6 over 10 symbols
 
-- n ≡ 2 (mod 4) with n ≥ 10, at lengths ℓ ≡ 2 or 3 (mod 4) below the threshold L of Theorem 4 (iii): for example ℓ = 6 and 7 with n = 10. Three values are possible each: ℓ(n − 2) − 1 to ℓ(n − 2) + 1 for ℓ ≡ 2, and ℓ(n − 2) to ℓ(n − 2) + 2 for ℓ ≡ 3. Is the threshold L of Theorem 4 (iii) the true one? For n = 22 it is 510, because 21 is not a prime power. Section 10 describes the shape a collection reaching ℓ(n − 2) + 1 at such a length would need, and shows that reaching it at an even length ℓ gives the top value at ℓ + 1 as well.
+> **Theorem 6.** f(6, 10) ≤ 48. So f(6, 10) is 47 or 48.
+
+Part (a) gives 47 and Theorem 4 (i) gives at most 49, so we must rule out a collection S of 49 strings. Theorem 5 splits this into 14 cases and 194 sub-cases, and a SAT solver settles each. The search programs are in [`search/length6`](search/length6). Lean does not check this section.
+
+### 11.1 Classes at a line-free place
+
+Rename the symbols at each place so that the partner of Theorem 5 (a) is 000000. Then every string has an even number of nonzero places, and at every place 0 occurs an even number of times and every other symbol an odd number of times. By (f) some direction has no line. Move that place to the front and call it place 0. For a symbol a, the *class* C_a is the set of strings with a at place 0. Write m₀ = |C_0| and s_a = |C_a|.
+
+On the other five places, two strings of the same class have odd distance, and two strings of different classes have even distance, which is not 0 because place 0 has no line. A string of C_a with a ≠ 0 has an even number of zeros among these five places, and a string of C_0 has an odd number.
+
+**The counts at place 0.** m₀ is even and at least 2 by (e). The s_a with a ≠ 0 are odd and congruent modulo 4 by (c). At most one of them is 1: two classes {y} and {y′} would have, by Lemma 7, equal sets {y_j} = {y′_j} at every place j ≠ 0, so y and y′ would differ only at place 0.
+
+**Types.** Fix one of the five other places, v. Let o be the parity of the number of strings in C_0 with 0 at v, and let σ be the set of nonzero symbols that occur in C_0 at v a number of times with the same parity as o. Put B = |σ|; it is odd, and o + (number of symbols with an odd count in C_0 at v) ≤ m₀. By (b), for a ≠ 0 and c ≠ 0 the numbers of strings of C_a with 0 at v and with c at v add up to 1 + (number in C_0 with 0) + (number in C_0 with c), modulo 2. So the symbols that occur an odd number of times at v among the strings of C_a are exactly those of σ if C_a has an even number of zeros at v, and exactly the 10 − B symbols outside σ (including 0) if it has an odd number. Call B the *type* of v. Each of these symbols needs a string of C_a, so s_a ≥ B or s_a ≥ 10 − B accordingly.
+
+Three parity facts restrict the choices. Each class C_a with a ≠ 0 has an odd number of zeros at an even number of the five places, because its strings have an even number of zeros there. For the same reason applied to C_0, which has even size, o is 1 at an even number of places. A class of three strings has three different symbols at an odd number of places: its three distances are odd, and a place showing at most two different symbols separates an even number of its three pairs.
+
+**The cases.** Minimizing over these choices (the values of o and B at the five places, and for each class the places where it has an odd number of zeros) gives s_a ≥ 7, 5, 3 for m₀ = 2, 4, 6, and nothing beyond s_a ≥ 1 for larger m₀. Together with s_1 + … + s_9 = 49 − m₀ this leaves 14 possibilities for (m₀; s_1, …, s_9), with s_1 ≥ … ≥ s_9:
+
+(4; 5⁹), (6; 19, 3⁸), (6; 15, 7, 3⁷), (6; 11, 11, 3⁷), (6; 11, 7, 7, 3⁶), (6; 7⁴, 3⁵), (8; 5⁸, 1), (10; 15, 3⁸), (10; 11, 7, 3⁷), (10; 7³, 3⁶), (14; 11, 3⁸), (14; 7², 3⁷), (18; 7, 3⁸), (22; 3⁹).
+
+For each case the same conditions allow only some multisets of types for the five places: 38 for (4; 5⁹), 11 for each case with m₀ = 6, 3 for (8; 5⁸, 1) and 14 for each of the other seven, 194 in all. Within one of these, order the five places by type and rename the nonzero symbols at each place v so that σ = {1, …, B_v}.
+
+### 11.2 The search
+
+For each of the 194 pairs (case, types), a SAT solver first looks for the classes C_1, …, C_9 alone, as strings on the five places other than 0, with these conditions: odd distances inside a class and even nonzero distances across classes, an even number of zeros in each string, and in each class at each place v odd counts exactly on {1, …, B_v} or exactly on its complement. This has no solution for 187 of the 194 pairs.
+
+The other seven pairs are the types {1, 1, 1, 1, 3} in case (6; 19, 3⁸); {1, 1, 1, 1, 3}, {1, 1, 1, 7, 9} and {1, 7, 9, 9, 9} in case (10; 15, 3⁸); and {1, 1, 1, 1, 3}, {1, 1, 1, 7, 9} and {3, 9, 9, 9, 9} in case (22; 3⁹). For these, the full model adds C_0 and these facts at the five other places: the frequency parities of (a), the pair rule (b) for every pair of places, the mod 4 law (c), (e), the lower bounds on class sizes of Section 11.1 (which hold at every place, not only at place 0), and, from (d) and Lemma A, that each direction has lines in at most one class and then all its nonzero symbols occur 1 modulo 4 times. It has no solution either.
+
+Both models break symmetry only by orderings that every solution can be brought into: the strings inside a class, classes of equal size, places of equal type, and the symbols inside {1, …, B_v} and outside it. All of these are lex-leader conditions for one fixed order, so they can be imposed together.
+
+### 11.3 Checking
+
+- **Two solvers.** CryptoMiniSat 5.20, which works with parity constraints directly, settled all 194 pairs, in 39 minutes in all and at most 9 minutes for one. CaDiCaL 3.1.1 settled them again from a translation into plain clauses (186 pairs with the class-only model, 8 with the full model) and wrote a DRAT proof of each answer, of up to 1.5 GB. drat-trim checked all 194 proofs. CaDiCaL took 39 minutes in all and drat-trim 17. The answers and times for every pair are in [`search/length6/results.json`](search/length6/results.json).
+- **Six symbols, where the answer is known.** Run with n = 6 (and m₀ = 0 allowed, since there ℓ = n), the same programs leave three pairs, among them the patterns of the known collections of 25 strings (the plane, and the collection of Section 10.5), and the full model finds a valid collection for each of the three. The full model also accepts every known collection of 25 strings in normal form.
+- **What has to be trusted.** Theorem 5 (whose proof is written out but not checked by Lean), the case split of Section 11.1, which [`verify.py`](verify.py) recomputes, and the translation of the conditions into the solver's input, in [`search/length6`](search/length6).
+
+---
+
+## 12. What is still open
+
+- n ≡ 2 (mod 4) with n ≥ 10, at lengths ℓ ≡ 2 or 3 (mod 4) below the threshold L of Theorem 4 (iii). Three values are possible each: ℓ(n − 2) − 1 to ℓ(n − 2) + 1 for ℓ ≡ 2, and ℓ(n − 2) to ℓ(n − 2) + 2 for ℓ ≡ 3. The exception is f(6, 10), which is 47 or 48 by Section 11; f(7, 10) is still 56, 57 or 58. Is the threshold L of Theorem 4 (iii) the true one? For n = 22 it is 510, because 21 is not a prime power. Section 10 describes the shape a collection reaching ℓ(n − 2) + 1 at such a length would need, and shows that reaching it at an even length ℓ gives the top value at ℓ + 1 as well.
 - ℓ ≡ 2 or 3 (mod 4) and large odd n: Section 4 leaves three possible values each.
 - Odd n that are not prime powers: is x(n) = n − 1? By Section 7.3 it would be enough to find, for longer and longer lengths c, collections of c(n − 1) − o(c) strings. Stacking alone cannot do this, because it keeps the ratio of the inner collection.
 - When is the bound (e) reached? Let n be odd and suppose some collection has ℓ(n − 1) + 1 strings. Then for any two places i ≠ j and any symbols a, b, the number of strings with a at place i and b at place j is odd. In particular there are at least n² strings, so ℓ ≥ n + 1. For ℓ = n + 1 every such number is exactly 1, which makes the collection a projective plane of order n. So f(16, 15) = 225 holds exactly when a projective plane of order 15 exists, which nobody knows.
