@@ -1,4 +1,4 @@
-"""Independent check of one pair (case, types) of Section 11: write a plain CNF (parity constraints as
+"""Independent check of one pair (case, types), see README.md: write a plain CNF (parity constraints as
 chains of XOR gates), solve it with CaDiCaL writing a DRAT proof, and check the proof with drat-trim.
 Set CADICAL and DRAT_TRIM to the two programs if they are not on the PATH.
 

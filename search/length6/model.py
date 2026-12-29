@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The full model of PROOF.md, Section 11.2: 6(n-2)+1 strings of length 6 over n symbols, place 0
+"""The full model described in README.md, part 2: 6(n-2)+1 strings of length 6 over n symbols, place 0
 line-free with the given symbol counts there (m0 zeros, then s_1 >= ... >= s_{n-1}), partner
 normalised to 000000.
 
@@ -15,10 +15,10 @@ Constraints from Theorem 5 (each can be switched off for testing with --off):
   M  mod-4 law at places 1..5                                                      (c)
   Z  every place uses 0 (only when length 6 < n)                                   (e)
   U  at every place, a zero count m forces every other symbol to occur
-     at least min_class(m) times (cases.py; the argument of Section 11.1)
+     at least min_class(m) times (cases.py; see README.md, part 1)
   PP pair rule between two of the places 1..5                                      (b)
   L  at most one class holds lines in each direction, and a line forces r = 1     (d), (c)
-With --types B1,...,B5 (sorted): the place types of Section 11.1, with the nonzero symbols at each
+With --types B1,...,B5 (sorted): the place types of README.md, part 1, with the nonzero symbols at each
 place renamed so that sigma = {1..B}.
 Symmetry breaking S (lex-leader constraints for one row-major order, so they hold together):
   rows sorted inside each class, equal-size classes ordered by first row, value precedence of the

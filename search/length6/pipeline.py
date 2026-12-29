@@ -1,4 +1,4 @@
-"""Section 11 of PROOF.md: for every case and every multiset of types, first the class-only model
+"""The search described in README.md: for every case and every multiset of types, first the class-only model
 (classes.py), and if that has a solution, the full model (model.py). Uses CryptoMiniSat (pip install pycryptosat).
 
 usage: python3 pipeline.py n T_class T_full part parts

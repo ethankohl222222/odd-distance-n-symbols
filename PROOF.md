@@ -11,7 +11,7 @@ Strings have length ℓ over the symbols 0, 1, …, n − 1. The distance d(x, y
 > - **(c)** If n is a multiple of 4, then f(ℓ, n) ≤ ℓ(n − 2) + 1 for ℓ ≡ 0 and f(ℓ, n) ≤ ℓ(n − 2) for ℓ ≡ 2, 3 (mod 4).
 > - **(d)** If ℓ ≥ 3 and n > ℓ² · 4^(ℓ−1), then f(ℓ, n) ≤ ℓ(n − 2) + 2 for odd ℓ and f(ℓ, n) ≤ ℓ(n − 2) + 1 for even ℓ.
 
-So f(ℓ, n) = ℓ(n − 2) + ε(ℓ) in these cases: ℓ ≡ 1 with n ≥ 4 even or n large, ℓ ≡ 0 with n a multiple of 4 or n large, and ℓ ≡ 3 with n a multiple of 4. Section 9 (Theorem 4) adds ℓ ≡ 0 with every even n, and ℓ ≡ 2 with n ≥ 8 a multiple of 4. So for n = 8, 12, 16, … the formula holds at every length except 2. For n = 6, 10, 14, … long strings follow a different formula, ℓ(n − 2) + 1 for even ℓ and ℓ(n − 2) + 2 for odd ℓ.
+So f(ℓ, n) = ℓ(n − 2) + ε(ℓ) in these cases: ℓ ≡ 1 with n ≥ 4 even or n large, ℓ ≡ 0 with n a multiple of 4 or n large, and ℓ ≡ 3 with n a multiple of 4. Section 9 (Theorem 4) adds ℓ ≡ 0 with every even n, and ℓ ≡ 2 with n ≥ 8 a multiple of 4. So for n = 8, 12, 16, … the formula holds at every length except 2. For n = 6, 10, 14, … long strings follow a different formula, ℓ(n − 2) + 1 for even ℓ and ℓ(n − 2) + 2 for odd ℓ. At length 6 they do not yet: there f(6, n) = 6(n − 2) − 1 for every even n ≥ 8 (Section 11).
 
 Parts (a), (b) and (c) are checked by Lean in [`lean/XorPower.lean`](lean/XorPower.lean). Part (d) is not.
 
@@ -23,7 +23,9 @@ Section 9 settles the remaining cases for even n as far as described above (Theo
 
 Section 10 (Theorem 5) describes the collections that reach the bound of Theorem 4 (i). Lean does not check it; [`verify.py`](verify.py) tests it on examples.
 
-Section 11 (Theorem 6) uses it, together with a computer search, to show f(6, 10) ≤ 48.
+Section 11 (Theorem 6) settles length 6 for n = 10, 14, 18, …. Lean does not check it. One finite step is an exhaustive search in [`verify.py`](verify.py).
+
+Section 12.1 (Theorem 7) rules out the value ℓ(n − 2) + 1 for odd ℓ and even n. Lean does not check it.
 
 | On this page | In the Lean file |
 |---|---|
@@ -384,7 +386,7 @@ Also L ≡ 2 (mod 4), because c ≡ 1 and q + 1 = c(n − 2) + 2 ≡ 2 (mod 4). 
 
 ## 10. The shape of a largest collection
 
-This section is about collections that reach the bound of Theorem 4 (i). It does not settle a new value, but it says what a collection of 49 strings of length 6 over 10 symbols would have to look like, and it explains why the planes with a spare symbol in Section 9.3 cannot be shorter than n.
+This section is about collections that reach the bound of Theorem 4 (i). It does not settle a new value, but it says what such a collection would have to look like at the lengths that are still open, and it explains why the planes with a spare symbol in Section 9.3 cannot be shorter than n.
 
 > **Theorem 5.** Let n ≥ 4 and ℓ ≥ 2 be even, and let S be an odd collection with ℓ(n − 2) + 1 strings.
 >
@@ -397,7 +399,7 @@ This section is about collections that reach the bound of Theorem 4 (i). It does
 
 The seeds of Section 9.3 with c = 1 never use the spare symbol, which is their partner, so by (e) no collection that leaves a partner symbol unused can be shorter than n. The gadget collections of Section 1 have a line in every direction, and by (f) that is possible only for ℓ ≡ 0 (mod 4).
 
-**Corollary.** If f(ℓ, n) = ℓ(n − 2) + 1 for an even ℓ, then f(ℓ + 1, n) = (ℓ + 1)(n − 2) + 2. Indeed, (a) gives a partner, and gluing (Section 9.3) to the n strings of length 1 adds n − 1 strings and one place. So for 10 symbols, f(6, 10) = 49 would give f(7, 10) = 58.
+**Corollary.** If f(ℓ, n) = ℓ(n − 2) + 1 for an even ℓ, then f(ℓ + 1, n) = (ℓ + 1)(n − 2) + 2. Indeed, (a) gives a partner, and gluing (Section 9.3) to the n strings of length 1 adds n − 1 strings and one place. So for 14 symbols, f(10, 14) = 121 would give f(11, 14) = 134.
 
 ### 10.1 Proof of (a)
 
@@ -457,57 +459,186 @@ that is, ℓ ≡ 0 or 3 (mod 4). ∎
 
 ### 10.5 Consequences for the open lengths
 
-Let n ≡ 2 (mod 4) and ℓ ≡ 2 (mod 4) with ℓ < n, for example ℓ = 6 and n = 10. A collection with ℓ(n − 2) + 1 strings would have a direction without lines (f), and every place would use its partner symbol (e). There is at most one line in every direction (d), and the frequencies obey (c).
+Let n ≡ 2 (mod 4) and ℓ ≡ 2 (mod 4) with ℓ < n, for example ℓ = 10 and n = 14. A collection with ℓ(n − 2) + 1 strings would have a direction without lines (f), and every place would use its partner symbol (e). There is at most one line in every direction (d), and the frequencies obey (c).
 
-Line-free directions that use the partner symbol do occur: a SAT solver found a collection of 25 strings of length 6 over 6 symbols with lines in one direction only, and four line-free directions that all use the partner symbol (in [`verify.py`](verify.py)). So Theorem 5 alone does not decide f(6, 10). Section 11 combines it with a computer search and shows that 49 strings are impossible.
+Line-free directions that use the partner symbol do occur: a SAT solver found a collection of 25 strings of length 6 over 6 symbols with lines in one direction only, and four line-free directions that all use the partner symbol (in [`verify.py`](verify.py)). So Theorem 5 alone does not decide these lengths. For ℓ = 6 the next section does, by studying collections with one string fewer.
 
 [`verify.py`](verify.py) checks (a)–(f) and Lemma 7 on all collections of this repository that reach ℓ(n − 2) + 1, and on the two collections of 25 strings found by the solver. Lean does not check Theorem 5.
 
 ---
 
-## 11. Length 6 over 10 symbols
+## 11. Length 6
 
-> **Theorem 6.** f(6, 10) ≤ 48. So f(6, 10) is 47 or 48.
+> **Theorem 6.** f(6, n) = 6(n − 2) − 1 for every n ≡ 2 (mod 4) with n ≥ 10.
 
-Part (a) gives 47 and Theorem 4 (i) gives at most 49, so we must rule out a collection S of 49 strings. Theorem 5 splits this into 14 cases and 194 sub-cases, and a SAT solver settles each. The search programs are in [`search/length6`](search/length6). Lean does not check this section.
+For the multiples of 4 from n = 8 on this is Theorem 4 (ii). So the formula holds for every even n ≥ 8; for example f(6, 10) = 47. The two smaller cases are f(6, 4) = 12 and f(6, 6) = 25.
 
-### 11.1 Classes at a line-free place
+Part (a) gives 6(n − 2) − 1 strings, so we have to show that no odd collection of length 6 has 6(n − 2) strings. The proof sorts the strings by their symbol at one place. Section 11.1 finds, with the method of Section 10.1, what a collection of exactly this size looks like. Section 11.2 finds a place where no symbol occurs just once. At such a place at least five symbols occur exactly three times (Sections 11.3 and 11.4). This fixes the form of all the strings (Section 11.5), and in the end nothing fits (Section 11.6). One step, Lemma 10, is a finite statement that is checked by an exhaustive search. Lean does not check this section.
 
-Rename the symbols at each place so that the partner of Theorem 5 (a) is 000000. Then every string has an even number of nonzero places, and at every place 0 occurs an even number of times and every other symbol an odd number of times. By (f) some direction has no line. Move that place to the front and call it place 0. For a symbol a, the *class* C_a is the set of strings with a at place 0. Write m₀ = |C_0| and s_a = |C_a|.
+### 11.1 Collections of ℓ(n − 2) strings
 
-On the other five places, two strings of the same class have odd distance, and two strings of different classes have even distance, which is not 0 because place 0 has no line. A string of C_a with a ≠ 0 has an even number of zeros among these five places, and a string of C_0 has an odd number.
+In this subsection ℓ and n are both ≡ 2 (mod 4), and S is an odd collection with K = ℓ(n − 2) strings. A symbol is *private* at a place if it occurs there exactly once, and *unused* if it does not occur there. The number of strings with a at place p is μ_p(a), and C_a is the set of these strings, the *class* of a. As in Section 10.3, φ_q(a) is the set of symbols that occur an odd number of times at place q ≠ p among the strings of C_a.
 
-**The counts at place 0.** m₀ is even and at least 2 by (e). The s_a with a ≠ 0 are odd and congruent modulo 4 by (c). At most one of them is 1: two classes {y} and {y′} would have, by Lemma 7, equal sets {y_j} = {y′_j} at every place j ≠ 0, so y and y′ would differ only at place 0.
+> **Lemma 8.**
+>
+> - **(a)** At every place either all symbols occur an odd number of times, or all but two do. In the second case these n − 2 symbols occur equally often modulo 4, say r times, and each of the other two occurs 1 − r times modulo 4.
+> - **(b)** If a and a′ occur an odd number of times at place p, and equally often modulo 4, then for every other place q the sets φ_q(a) and φ_q(a′) are equal or complementary.
+> - **(c)** At most one symbol is unused at each place.
+> - **(d)** If K ≤ (n − 1)(n − 3), no string has private symbols at two different places.
 
-**Types.** Fix one of the five other places, v. Let o be the parity of the number of strings in C_0 with 0 at v, and let σ be the set of nonzero symbols that occur in C_0 at v a number of times with the same parity as o. Put B = |σ|; it is odd, and o + (number of symbols with an odd count in C_0 at v) ≤ m₀. By (b), for a ≠ 0 and c ≠ 0 the numbers of strings of C_a with 0 at v and with c at v add up to 1 + (number in C_0 with 0) + (number in C_0 with c), modulo 2. So the symbols that occur an odd number of times at v among the strings of C_a are exactly those of σ if C_a has an even number of zeros at v, and exactly the 10 − B symbols outside σ (including 0) if it has an odd number. Call B the *type* of v. Each of these symbols needs a string of C_a, so s_a ≥ B or s_a ≥ 10 − B accordingly.
+*Proof.* As in the proof of Lemma 7, let U be the space of the vectors whose blocks all have the same parity, and R ⊂ U the space of the sums of an even number of the 1ⱼ. Then dim U = ℓ(n − 1) + 1, dim R = ℓ − 1, and R is orthogonal to U. The vectors in U have even weight, because ℓ is even. With Q(v) = |v|/2 modulo 2 we have Q(u + v) = Q(u) + Q(v) + u · v on U, and Q = 0 on R.
 
-Three parity facts restrict the choices. Each class C_a with a ≠ 0 has an odd number of zeros at an even number of the five places, because its strings have an even number of zeros there. For the same reason applied to C_0, which has even size, o is 1 at an even number of places. A class of three strings has three different symbols at an odd number of places: its three distances are odd, and a place showing at most two different symbols separates an even number of its three pairs.
+For T ⊂ S let x_T be the sum of the strings in T. Different strings of S have product 1, and x · x = ℓ is even, so x_T · y = |T| − [y ∈ T] for y ∈ S. As K is even, x_T is orthogonal to all of S only if T is empty. So the strings of S are independent, and U is the direct sum of their span W and of H = {v ∈ U : v · x = 0 for all x ∈ S}. Hence dim H = dim U − K = ℓ + 1. As H contains R, it consists of four cosets of R, and Q is constant on each of them.
 
-**The cases.** Minimizing over these choices (the values of o and B at the five places, and for each class the places where it has an odd number of zeros) gives s_a ≥ 7, 5, 3 for m₀ = 2, 4, 6, and nothing beyond s_a ≥ 1 for larger m₀. Together with s_1 + … + s_9 = 49 − m₀ this leaves 14 possibilities for (m₀; s_1, …, s_9), with s_1 ≥ … ≥ s_9:
+*Q = 1 on the three cosets other than R.* Write Z(X) for the sum of (−1)^Q(v) over the v in X. W and H are orthogonal, so Z(U) = Z(W) · Z(H). As in Section 3, Q(x_T) = |T|(|T| + 1)/2 and Z(W) = Re (1 + i)^K − Im (1 + i)^K, which is 2^(K/2) because K is a multiple of 8. In Z(U), the vectors with even blocks contribute (Re (1 + i)^n)^ℓ = 0, and those with odd blocks (i · Im (1 + i)^n)^ℓ = −2^(nℓ/2), because n and ℓ are ≡ 2 (mod 4). So Z(H) < 0. As Z(H) is 2^(ℓ−1) times the sum of 1 and three signs, all three signs are −1. It follows that vectors from two different cosets, both other than R, have product 1.
 
-(4; 5⁹), (6; 19, 3⁸), (6; 15, 7, 3⁷), (6; 11, 11, 3⁷), (6; 11, 7, 7, 3⁶), (6; 7⁴, 3⁵), (8; 5⁸, 1), (10; 15, 3⁸), (10; 11, 7, 3⁷), (10; 7³, 3⁶), (14; 11, 3⁸), (14; 7², 3⁷), (18; 7, 3⁸), (22; 3⁹).
+Let g = x_S. Its block p has ones exactly at the symbols that occur an odd number of times at p. Let e = 1₁, the vector whose first block is all 1s. Then g + e has even blocks, and it is in H because g · x = K − 1 and e · x = 1. It is not in R, because Q(g) = K(K + 1)/2 = 0, but Q(e + r) = Q(e) = n/2 = 1 for r ∈ R. Let h be a vector in one of the two remaining cosets. Then h′ = h + g + e is in the other. From h · (g + e) = 1 and h · g = Σ_x h · x = 0 we get h · e = 1. So h has odd blocks, and so has h′.
 
-For each case the same conditions allow only some multisets of types for the five places: 38 for (4; 5⁹), 11 for each case with m₀ = 6, 3 for (8; 5⁸, 1) and 14 for each of the other seven, 194 in all. Within one of these, order the five places by type and rename the nonzero symbols at each place v so that σ = {1, …, B_v}.
+The *label* of a symbol a at place p is the pair of entries of h and h′ at (p, a). Take two symbols a ≠ b at p and put v = e(p, a) + e(p, b) and m = μ_p(a) + μ_p(b). Write v = x_T + v_H with v_H ∈ H. Modulo R we have v_H = (v · h′) h + (v · h) h′, because both sides have the same products with h and h′. So Q(v_H) is 0 if a and b have the same label and 1 if not. T is determined by x_T · y = v · y for all y ∈ S: it consists of the m strings with a or b at p if m is even, and of the other K − m strings if m is odd. Finally 1 = Q(v) = Q(x_T) + Q(v_H).
 
-### 11.2 The search
+- **(i)** *a and b have the same label.* Then v + x_T ∈ R, and |T|(|T| + 1)/2 is odd, so |T| ≡ 1 or 2 (mod 4). Suppose m were odd. Then block p of x_T is 0 at a and b, so block p of v + x_T is 1 there and hence everywhere, and all the other n − 2 symbols occur an odd number of times. Then K ≡ m + (n − 2) would be odd. So m is even and m = |T| ≡ 2 (mod 4). Now block p of v + x_T is 0 at the other symbols, hence 0 everywhere, so a and b occur an odd number of times. With m ≡ 2, they occur equally often modulo 4. At a place q ≠ p, block q of x_T is the symmetric difference of φ_q(a) and φ_q(b), and it is 0 or 1_q.
+- **(ii)** *a and b have different labels.* Then |T| ≡ 0 or 3 (mod 4), which means m ≡ 0 (mod 4) if m is even and m ≡ 1 (mod 4) if m is odd.
 
-For each of the 194 pairs (case, types), a SAT solver first looks for the classes C_1, …, C_9 alone, as strings on the five places other than 0, with these conditions: odd distances inside a class and even nonzero distances across classes, an even number of zeros in each string, and in each class at each place v odd counts exactly on {1, …, B_v} or exactly on its complement. This has no solution for 187 of the 194 pairs.
+*(a).* Because h + h′ = g + e, the parity of μ_p(a) depends (at a fixed place p) only on whether the two entries of the label of a are equal. So the symbols that occur an even number of times at p all have labels in {00, 11}, or all in {01, 10}, and by (i) no two of them have the same label. Their number is even, because n and the blocks of h + h′ are even. So it is 0 or 2. If it is 2, let u and w be these symbols and c any other. Then c has a different label than u and w, and (ii) gives μ_p(c) ≡ 1 − μ_p(u) ≡ 1 − μ_p(w) (mod 4).
 
-The other seven pairs are the types {1, 1, 1, 1, 3} in case (6; 19, 3⁸); {1, 1, 1, 1, 3}, {1, 1, 1, 7, 9} and {1, 7, 9, 9, 9} in case (10; 15, 3⁸); and {1, 1, 1, 1, 3}, {1, 1, 1, 7, 9} and {3, 9, 9, 9, 9} in case (22; 3⁹). For these, the full model adds C_0 and these facts at the five other places: the frequency parities of (a), the pair rule (b) for every pair of places, the mod 4 law (c), (e), the lower bounds on class sizes of Section 11.1 (which hold at every place, not only at place 0), and, from (d) and Lemma A, that each direction has lines in at most one class and then all its nonzero symbols occur 1 modulo 4 times. It has no solution either.
+*(b).* If two symbols occur an odd number of times and have different labels, their frequencies add up to 0 modulo 4 by (ii), so they are not congruent modulo 4. So a and a′ have the same label, and (i) gives the claim. In particular, if two symbols u, w at p occur an even number of times, all the others have the same label.
 
-Both models break symmetry only by orderings that every solution can be brought into: the strings inside a class, classes of equal size, places of equal type, and the symbols inside {1, …, B_v} and outside it. All of these are lex-leader conditions for one fixed order, so they can be imposed together.
+*(c).* Let k be the number of places where all symbols occur an odd number of times. Look at the blocks in h · g = 0. Such a place contributes the number of ones in a block of h, which is odd. Any other place contributes 0 or n − 2, because there the n − 2 symbols of odd frequency have the same label. So k is even. Now suppose u and w are both unused at p. Then e(p, u) + e(p, w) is orthogonal to S, so it is in H. It has even blocks and is not in R, so its sum with g + e is in R. So for q ≠ p, block q of g is 0 or 1_q, and by (a) it is 1_q. So k = ℓ − 1, which is odd, a contradiction.
 
-### 11.3 Checking
+*(d).* Let v and T be as above, let v′ = e(q, c) + e(q, d) for two symbols c ≠ d at another place q, and let T′ belong to v′. Let A be the set of strings with a or b at p, and B the set of strings with c or d at q. From v · v′ = 0 we get x_T · x_T′ = v_H · v′_H. The left side is |T| · |T′| − |T ∩ T′|. Here T is A or its complement, T′ is B or its complement, depending on the parities of |A| and |B|, and K is even; in all cases the result is |A| · |B| + |A ∩ B| (mod 2). The right side is (v · h)(v′ · h′) + (v · h′)(v′ · h). As |A| ≡ v · h + v · h′ and |B| ≡ v′ · h + v′ · h′, this gives
 
-- **Two solvers.** CryptoMiniSat 5.20, which works with parity constraints directly, settled all 194 pairs, in 39 minutes in all and at most 9 minutes for one. CaDiCaL 3.1.1 settled them again from a translation into plain clauses (186 pairs with the class-only model, 8 with the full model) and wrote a DRAT proof of each answer, of up to 1.5 GB. drat-trim checked all 194 proofs. CaDiCaL took 39 minutes in all and drat-trim 17. The answers and times for every pair are in [`search/length6/results.json`](search/length6/results.json).
-- **Six symbols, where the answer is known.** Run with n = 6 (and m₀ = 0 allowed, since there ℓ = n), the same programs leave three pairs, among them the patterns of the known collections of 25 strings (the plane, and the collection of Section 10.5), and the full model finds a valid collection for each of the three. The full model also accepts every known collection of 25 strings in normal form.
-- **What has to be trusted.** Theorem 5 (whose proof is written out but not checked by Lean), the case split of Section 11.1, which [`verify.py`](verify.py) recomputes, and the translation of the conditions into the solver's input, in [`search/length6`](search/length6).
+&nbsp;&nbsp;&nbsp;&nbsp;|A ∩ B| ≡ (v · h)(v′ · h) + (v · h′)(v′ · h′) (mod 2).
+
+Suppose a string x ∈ S has private symbols b at p and d at q. Then |A ∩ B| is 1 plus the number of strings with a at p and c at q. If all symbols at p and at q occur an odd number of times, then v · h = v · h′ and v′ · h = v′ · h′, so the right side is 0. Otherwise one of the two places, say p, has two symbols u and w of even frequency. The others, among them b, have the same label, so the right side is 0 unless a ∈ {u, w}. So for all but at most 2(n − 1) of the (n − 1)² pairs (a, c) with a ≠ b and c ≠ d, the number of strings with a at p and c at q is odd. Each of these (n − 1)(n − 3) or more pairs needs a string of its own, and x is one more. So K > (n − 1)(n − 3). ∎
+
+### 11.2 A place without private symbols
+
+From now on n ≡ 2 (mod 4), n ≥ 10, and S is an odd collection of length 6 with 6(n − 2) strings. We look for a contradiction. As 6(n − 2) ≤ (n − 1)(n − 3), Lemma 8 (d) applies. We use two facts about lines again and again:
+
+- If two strings of S differ at exactly one place, their symbols there are private (Lemma A).
+- If two strings of S have private symbols at the same place p, they agree at all other places. Indeed, their classes at p have one string each, and by Lemma 8 (b) the one-element sets φ_q are equal, since n > 2.
+
+> **Lemma 9.** Some place has no private symbol.
+
+*Proof.* Suppose that at every place p some string x^p of S has a private symbol. By Lemma 8 (d) these six strings are different. Add two new symbols at every place, and for every p the two strings that arise from x^p by writing one of the new symbols at p. This gives 6(n − 2) + 12 = 6n strings over n + 2 symbols. Their distances are odd: a copy of x^p is at distance 1 from x^p and from the other copy, and at the same distance from any other string y as x^p is, because neither of the two has the symbol of y at place p. But n + 2 is a multiple of 4, so Theorem 4 (ii) allows only 6n − 1 strings. ∎
+
+### 11.3 Small classes
+
+Fix a place p. The *tail* of a string is what it shows at the other five places. Two strings of the same class at p have tails at odd distance. Two strings of different classes have tails at even distance, and this distance is not 0 unless both of their symbols at p are private.
+
+> **Lemma 10.**
+>
+> - **(a)** At most three symbols occur exactly five times at p.
+> - **(b)** If at least three symbols occur exactly three times at p, then no symbol occurs exactly seven times at p.
+> - **(c)** Suppose that at least five symbols occur exactly three times at p. Then the other places can be called 1, …, 5 and their symbols renamed such that each of these classes shows 1, 2, 3 at place 1, and at each of the places 2, …, 5 either 0, 0, 0 or 0, c, c for some c ≠ 0. Each class shows 0, 0, 0 at exactly one place, the single 0s at the three other places are in three different strings, and no symbol c ≠ 0 at any of the places 2, …, 5 is shown by two of these classes.
+
+*Proof.* This is a finite search. By Lemma 8 (b) the sets φ_q of two symbols that occur five times are equal or complementary, and the same holds for symbols that occur three or seven times. Complementary sets need at least n strings in the two classes together, so they are possible only for n = 10, for two classes of five strings with |φ_q| = 5, or for a class of three strings with |φ_q| = 3 and a class of seven. The numbers |φ_q| are odd, and for a class of s strings Σ_q |φ_q| ≡ s (mod 4). (At a place q, the sum of the squares of the symbol counts is s plus twice the number of pairs of strings that agree there, and it is ≡ |φ_q| (mod 4). Two tails at odd distance agree at an even number of places, so adding over the five places gives Σ_q |φ_q| ≡ 5s ≡ s.) This leaves 12 patterns for the numbers |φ_q| of classes of five strings, and three patterns for classes of three. For each pattern, name the symbols such that the φ_q are fixed. The classes in question then show at most ten different symbols at each place, so it is enough to do the search for n = 10, with complementary sets allowed. The program [`verify.py`](verify.py) goes through all possibilities up to renaming, in less than a minute. It gives the following.
+
+*(a).* If some |φ_q| is 1 or 3, four classes of five strings never fit together. If all |φ_q| are 5, even one class C is impossible. A string y outside C agrees with each of the five tails of C at an odd number of places, hence at one place or more. But at each of the five places y agrees with at most one of them, because they show five different symbols there. So at every place y shows one of the five symbols of C. Then n − 5 symbols are unused at every other place, against Lemma 8 (c).
+
+*(b).* Three classes of three strings and one class of seven never fit together.
+
+*(c).* The number of places with |φ_q| = 3 is odd. If it is 3, at most three classes of three strings fit together. If it is 5, at most five do, and next to five of them there is no room for any further string, although S has more than 15 strings. So it is 1. Call this place 1. The search lists all families of five classes, and all of them look as described in (c). If there are more than five classes, any two of them lie in a family of five, so the description holds for all of them. ∎
+
+### 11.4 Counting
+
+> **Lemma 11.** If p has no private symbol, then at least five symbols occur exactly three times at p.
+
+*Proof.* Let N be the number of symbols that occur exactly three times. As p has no private symbol, a symbol whose frequency is ≡ 1 (mod 4) occurs at least five times, and with at most three exceptions at least nine times (Lemma 10 (a)).
+
+*Two symbols occur an even number of times.* By Lemma 8 (a) the other n − 2 symbols are congruent modulo 4. If they are ≡ 1, there are at least 3 · 5 + 9(n − 5) = 9n − 30 > 6(n − 2) strings, too many. So they are ≡ 3, and the two special symbols are ≡ 2, so they occur at least twice each. Hence 6(n − 2) ≥ 4 + 3N + 7(n − 2 − N), that is 4N ≥ n + 2 ≥ 12, so N ≥ 3. Now Lemma 10 (b) says that no symbol occurs seven times, and the 7 can be replaced by 11: 6(n − 2) ≥ 4 + 3N + 11(n − 2 − N), so 8N ≥ 5n − 6 ≥ 44 and N ≥ 6.
+
+*All symbols occur an odd number of times.* Let λ be the number of symbols with frequency ≡ 1 (mod 4), and M ≤ 3 the number of those that occur exactly five times. Then 6(n − 2) ≥ 5M + 9(λ − M) + 3N + 7(n − λ − N), that is 4N ≥ n + 12 + 2λ − 4M. As λ ≥ M, this is at least n + 12 − 2M ≥ n + 6 ≥ 16, so N ≥ 4. As before the 7 can be replaced by 11, which gives 8N ≥ 5n + 12 − 2λ − 4M ≥ 5n − 2λ. With λ ≤ n − N we get 6N ≥ 3n, so N ≥ n/2 ≥ 5. ∎
+
+### 11.5 The strings around such a place
+
+> **Lemma 12.** Let p have no private symbol. Then the other places can be called 1, …, 5 and the symbols renamed such that there is a set T of at least four symbols at p, all with μ_p(a) = 3, whose classes are
+>
+> &nbsp;&nbsp;&nbsp;&nbsp;x_a^1 = (a; 1, 0, a₃, a₄, 0), x_a^2 = (a; 2, a₂, 0, a₄, 0), x_a^3 = (a; 3, a₂, a₃, 0, 0),
+>
+> where the symbol at p is written first. Here a₂, a₃, a₄ ≠ 0, and a_j ≠ b_j for different a, b ∈ T. Every string y = (y₀; y₁, …, y₅) of S outside these classes has one of the following forms.
+>
+> - **(A)** y₁ ∉ {1, 2, 3}, y₂, y₃, y₄ ≠ 0, y₅ = 0. Either (y₂, y₃, y₄) = (a₂, a₃, a₄) for some a ∈ T, or y_j ≠ a_j for all a ∈ T and j = 2, 3, 4.
+> - **(B)** y₁ ∉ {1, 2, 3}, y₂ = y₃ = y₄ = 0, y₅ ≠ 0.
+> - **(C)** y₁ = i ∈ {1, 2, 3}, y_{i+1} = 0, the other two of y₂, y₃, y₄ are not 0, y₅ = 0.
+> - **(D)** y₁ = i ∈ {1, 2, 3}, y_{i+1} ≠ 0, the other two of y₂, y₃, y₄ are 0, y₅ ≠ 0.
+>
+> In (C) and (D), y_j ≠ a_j for all a ∈ T and j = 2, 3, 4.
+
+So **a string of S with y₅ ≠ 0 shows 0 at two or three of the places 2, 3, 4.** We call this (∗).
+
+*Proof.* By Lemma 11 at least five symbols occur exactly three times at p, and their classes look as in Lemma 10 (c). For such a symbol a let s_a be the place where its class shows 0, 0, 0. A string outside these classes has tails at even distance from all the tails in them, so it agrees with each of them at an odd number of the places 1, …, 5. We use this throughout.
+
+*At most one class has a different place s_a.* Place 1 has n − 3 symbols other than 1, 2, 3, and at most one of them is unused (Lemma 8 (c)). So S has a string y with y₁ ∉ {1, 2, 3}. Let Z be the set of places among 2, …, 5 where y shows 0. Suppose first that y shows none of the nonzero symbols of the class of a. For q ≠ s_a, compare y with the string of this class that has its single 0 at q: they can agree only at q and s_a, so exactly one of q and s_a is in Z. So Z = {s_a}, or Z consists of the three places other than s_a. In both cases Z determines s_a. No nonzero symbol is shown by two classes, so y shows symbols of at most four of them. So there is a class for which this holds, Z has one or three elements, and all such classes have the same s_a. Call it s. Now let the class of a have s_a ≠ s. Then y shows some of its nonzero symbols, say at the places in M_a ≠ ∅. If Z has three elements, y has only one nonzero place, and this happens for at most one a. If Z = {s}, compare y with the string of the class that has its single 0 at s. They agree at s, not at s_a, and at the places in M_a. So |M_a| is even, and M_a consists of the two places other than s and s_a. The sets M_a of different classes are disjoint, and y has only three nonzero places, so again this happens for at most one a.
+
+Leave out this class if there is one, and let T be the set of the others, so |T| ≥ 4. Call s place 5, and call the three other places 2, 3, 4 and the strings of one class x_a^1, x_a^2, x_a^3 such that x_a^i shows i at place 1 and its single 0 at place i + 1. For another b ∈ T, let x_b^i be the string that shows i at place 1. The strings x_a^i and x_b^j agree at place 5, at place 1 if i = j, and otherwise only where both have their single 0. As the number of agreements is odd, x_b^j has its single 0 at place i + 1 exactly if i = j. So all the classes have the form stated.
+
+*The forms (A) to (D).* Let y be a string outside these classes, and M_a the set of those places j ∈ {2, 3, 4} with y_j = a_j. Comparing with x_a^i gives, for i = 1, 2, 3 and all a ∈ T,
+
+&nbsp;&nbsp;&nbsp;&nbsp;[y₁ = i] + [y_{i+1} = 0] + [y₅ = 0] + |M_a ∖ {i + 1}| ≡ 1 (mod 2).
+
+The M_a are disjoint subsets of {2, 3, 4} and |T| ≥ 4, so M_b = ∅ for some b ∈ T. Subtracting the equations for b from those for a shows that |M_a ∖ {i + 1}| is even for i = 1, 2, 3. So M_a is empty or {2, 3, 4}. The equations for b say that [y₁ = i] + [y_{i+1} = 0] + [y₅ = 0] is odd for i = 1, 2, 3. If y₁ ∉ {1, 2, 3}, then either y₅ = 0 and y₂, y₃, y₄ ≠ 0, or y₅ ≠ 0 and y₂ = y₃ = y₄ = 0. These are the forms (A) and (B). If y₁ = i, then y_{i+1} and y₅ are both 0 or both not 0, and of each other y_j (j ∈ {2, 3, 4}) and y₅ exactly one is 0. These are the forms (C) and (D). M_a = {2, 3, 4} is possible only if y₂, y₃, y₄ ≠ 0, that is, in form (A). ∎
+
+### 11.6 Proof of Theorem 6
+
+By Lemma 9 some place p has no private symbol. Use the names of Lemma 12. The symbols 1, 2, 3 occur at least four times each at place 1, and 0 occurs at least twelve times at place 5.
+
+**Step 1: place 1 or place 5 has no private symbol.** For a ∈ T let L_a be the set of strings y of form (A) with (y₂, y₃, y₄) = (a₂, a₃, a₄), and B_a = C_a ∪ L_a. By Lemma 12 no other string of S shows a at p or a_j at place j (j = 2, 3, 4).
+
+- *At most one L_a has two or more elements.* Two strings of L_a agree at the places 2, …, 5 and have odd distance, so they differ either only at p or only at place 1. The first is impossible, because p has no private symbol. So their symbols at place 1 are private. If L_b had two or more elements for another b, all these strings would have private symbols at place 1, so they would agree at place 2. But there they show a₂ ≠ b₂.
+- *At most two L_a have an even number of elements.* The symbol a₂ occurs 2 + |L_a| times at place 2, and by Lemma 8 (a) at most two symbols occur an even number of times there.
+
+As |T| ≥ 4, some L_a has exactly one element. Suppose now that some z ∈ S has a private symbol at place 1 and some z′ ∈ S has one at place 5. By Lemma 8 (d) z ≠ z′. We can choose a ∈ T with |L_a| = 1 and z ∉ L_a: if L_a = {z}, then as in the first point no L_b has two or more elements, so at least two of the sets have exactly one element, and different sets are disjoint. Then neither z nor z′ is in B_a, because the strings in C_a show 1, 2 or 3 at place 1 and all strings in B_a show 0 at place 5, and these symbols are not private.
+
+Add two new symbols at each of the six places, and the following 12 strings: two copies of z, with the new symbols at place 1; two copies of z′, with the new symbols at place 5; and two copies of the four strings of B_a, where a, a₂, a₃, a₄ are replaced by new symbols at p and at the places 2, 3, 4. All distances are odd:
+
+- A copy of z or z′ is at distance 1 from the original and from the other copy, and at the same distance from every other string as the original, as in Lemma 9.
+- A string y outside B_a and its copies does not show any of the symbols a, a₂, a₃, a₄ (or the new ones) at the places in question. So it is at the same distance from x ∈ B_a and from the copies of x.
+- Two strings of the same copy of B_a are at the same distance as their originals.
+- Two different copies x′, x″ of the same x ∈ B_a (or x and x′) differ at three places: p and two of the places 2, 3, 4 for x ∈ C_a, and the places 2, 3, 4 for x ∈ L_a.
+- For different x, y ∈ B_a, the string x and a copy of y, or copies of x and y with different new symbols, differ at p, 1, 2, 3 and 4 and agree at place 5.
+
+This gives 6(n − 2) + 12 = 6n strings over n + 2 symbols, against Theorem 4 (ii).
+
+**Step 2: place 5 has a private symbol.** Suppose not, and apply Lemma 12 to place 5 in the role of p. It gives four symbols δ at place 5 that occur three times each. They are not 0. It also gives three places at which in each of these classes one string shows a symbol that does not depend on δ, and the two others show a common symbol that is different for different δ. At least one of these three places is among 2, 3, 4. Choose δ such that the common symbol there is not 0. So two strings y ≠ y′ of S have y₅ = y′₅ = δ ≠ 0 and y_{i+1} = y′_{i+1} ≠ 0 for some i ∈ {1, 2, 3}. By Lemma 12 both have form (D), with y₁ = y′₁ = i and 0 at the other two of the places 2, 3, 4. So they differ only at p, and their symbols there are private, a contradiction.
+
+**Step 3: the end.** By the first two steps, place 1 has no private symbol. Apply Lemma 12 to place 1 in the role of p. Let T′ be the resulting set of at least four symbols at place 1, let P′, O′₁, O′₂, O′₃, Z′ be the places in the roles of 1, 2, 3, 4, 5, and let ω_i be the symbol in the role of 0 at O′_i. The symbols in T′ occur three times, so they are not 1, 2 or 3, and all strings in the classes of T′ have form (A) or (B).
+
+Look at one of these classes. Its three strings agree at place 1 and at Z′, and at no other place do all three agree. A string of form (A) and one of form (B) differ at the places 2, 3, 4, 5. If both were in the class, they would also differ at p, because their distance is odd, and then they would not agree at Z′. If all three strings had form (B), they would agree at the places 2, 3 and 4. So all three have form (A). They agree at place 5, so Z′ is place 5, with 0 in the role of 0, and they show nonzero symbols at 2, 3 and 4.
+
+By Step 2 there is a private symbol at place 5. It is not 0, so S has a string y with y₅ ≠ 0. By (∗), y shows 0 at two or three of the places 2, 3, 4. By (∗) for place 1, y shows ω_i at two or three of the places O′_i.
+
+- If P′ = p, the places O′_i are 2, 3, 4, and ω_i ≠ 0. So y shows 0 at two or more of these three places and nonzero symbols at two or more, which is impossible.
+- If P′ is one of the places 2, 3, 4, the O′_i are p and the other two. If y shows ω_i at both of these two, it is not 0 at two of the places 2, 3, 4, against (∗). So y shows ω_i at p and at exactly one of these two. Then it has form (D) for place 1, so at P′ it shows one of the three symbols that the classes of T′ show there. This symbol is not 0 either, and again y is not 0 at two of the places 2, 3, 4, against (∗). ∎
+
+### 11.7 Checking
+
+- **Lemma 10** is checked twice: by an exhaustive search in plain Python ([`verify.py`](verify.py)) and by a SAT solver ([`search/length6/families.py`](search/length6/families.py)). The two agree on every pattern.
+- **Lemma 8** is tested in [`verify.py`](verify.py) on collections of ℓ(n − 2) strings, among them three of 24 strings of length 6 over 6 symbols that cannot be extended to 25. The counting of Lemma 11 is repeated there by computer for all n up to 102, and the list of forms in Lemma 12 by going through all possible strings. The copying of a block in Step 1 is tried out on an actual collection.
+- **An independent computation for n = 10.** Before I had this proof, I had ruled out 49 strings over 10 symbols with a computer search based on Theorem 5: a split into 194 cases, each settled by two SAT solvers, with all 194 proofs checked by drat-trim. The programs, the results and a description are still in [`search/length6`](search/length6/README.md). They confirm f(6, 10) ≤ 48, not the sharper bound.
+- **What to look at first.** Only I have checked the written proof. The steps that carry the most weight are Lemma 8, and the choice of the block and the distances in Step 1.
 
 ---
 
 ## 12. What is still open
 
-- n ≡ 2 (mod 4) with n ≥ 10, at lengths ℓ ≡ 2 or 3 (mod 4) below the threshold L of Theorem 4 (iii). Three values are possible each: ℓ(n − 2) − 1 to ℓ(n − 2) + 1 for ℓ ≡ 2, and ℓ(n − 2) to ℓ(n − 2) + 2 for ℓ ≡ 3. The exception is f(6, 10), which is 47 or 48 by Section 11; f(7, 10) is still 56, 57 or 58. Is the threshold L of Theorem 4 (iii) the true one? For n = 22 it is 510, because 21 is not a prime power. Section 10 describes the shape a collection reaching ℓ(n − 2) + 1 at such a length would need, and shows that reaching it at an even length ℓ gives the top value at ℓ + 1 as well.
+### 12.1 Odd lengths: the middle value does not occur
+
+For n ≡ 2 (mod 4) and ℓ ≡ 3 (mod 4), parts (a) and (b) leave three values: ℓ(n − 2), ℓ(n − 2) + 1 and ℓ(n − 2) + 2. The middle one is impossible.
+
+> **Theorem 7.** Let n ≥ 4 be even and ℓ odd. Every odd collection with ℓ(n − 2) + 1 strings can be extended by one string.
+
+*Proof.* Let S be such a collection and K = ℓ(n − 2) + 1, which is odd. As before let U be the space of the vectors whose blocks all have the same parity, and R ⊂ U the space of the sums of an even number of the 1ⱼ, which is orthogonal to U. As ℓ is odd, x · x = 1, and x · y = ℓ − d(x, y) = 0 for different x, y ∈ S. So the strings of S are independent, and U is the direct sum of their span and of H = {v ∈ U : v · x = 0 for all x ∈ S}. So dim H = ℓ(n − 1) + 1 − K = ℓ = dim R + 1, and H consists of R and one other coset of R. The vectors in R have even blocks. Let g be the sum of all strings in S. Its blocks are odd because K is odd, and g · x = 1 = 1₁ · x for x ∈ S. So g + 1₁ is in H and has odd blocks, and all vectors in the other coset have odd blocks.
+
+Take two symbols a ≠ b at a place p, and let T be the set of strings with a or b at p. The vector v = e(p, a) + e(p, b) has product 1 with the strings in T and 0 with the others. So v is the sum of the strings in T and of some v_H ∈ H. Suppose |T| is even. Then v_H has even blocks, so it is in R. At p, the sum of the strings in T is 0 at every symbol other than a and b, so block p of v_H is 0, and a and b both occur an odd number of times at p. If |T| is odd, one of the two occurs an odd number of times. So at most one symbol occurs an even number of times at p. As n is even and K is odd, not all n symbols can occur an odd number of times. So at every place p exactly one symbol w_p occurs an even number of times.
+
+Let w = w₁ … w_ℓ. Then g + w = Σ_p 1_p, so w · x = g · x + ℓ = 1 + 1 = 0 for all x ∈ S. That is, w agrees with x at an even number of places, and d(w, x) is odd. As x · x = 1 for x ∈ S, w is not in S. ∎
+
+So for n ≡ 2 (mod 4) and ℓ ≡ 3 (mod 4), f(ℓ, n) is ℓ(n − 2) or ℓ(n − 2) + 2. [`verify.py`](verify.py) tests Theorem 7 on examples. Lean does not check it.
+
+### 12.2 Open questions
+
+- n ≡ 2 (mod 4) with n ≥ 10, at lengths ℓ ≡ 2 or 3 (mod 4) with 7 ≤ ℓ < L, where L is the threshold of Theorem 4 (iii). For ℓ ≡ 2 three values are possible, ℓ(n − 2) − 1 to ℓ(n − 2) + 1, and for ℓ ≡ 3 two, ℓ(n − 2) and ℓ(n − 2) + 2 (Theorem 7). At length 6 the smallest value is right (Section 11). The first open values are f(7, 10), which is 56 or 58, and f(10, 14), which is 119, 120 or 121. Is the smallest value right for all ℓ < n? The start of Section 11 works for every ℓ ≡ 2 (mod 4) with ℓ < n: some place has no private symbol. But a symbol has almost ℓ strings there on average, so for longer strings there are many more kinds of small classes to control. Is the threshold L the true one? For n = 22 it is 510, because 21 is not a prime power. Section 10 describes the shape a collection reaching ℓ(n − 2) + 1 at such a length would need, and shows that reaching it at an even length ℓ gives the top value at ℓ + 1 as well.
 - ℓ ≡ 2 or 3 (mod 4) and large odd n: Section 4 leaves three possible values each.
 - Odd n that are not prime powers: is x(n) = n − 1? By Section 7.3 it would be enough to find, for longer and longer lengths c, collections of c(n − 1) − o(c) strings. Stacking alone cannot do this, because it keeps the ratio of the inner collection.
 - When is the bound (e) reached? Let n be odd and suppose some collection has ℓ(n − 1) + 1 strings. Then for any two places i ≠ j and any symbols a, b, the number of strings with a at place i and b at place j is odd. In particular there are at least n² strings, so ℓ ≥ n + 1. For ℓ = n + 1 every such number is exactly 1, which makes the collection a projective plane of order n. So f(16, 15) = 225 holds exactly when a projective plane of order 15 exists, which nobody knows.
