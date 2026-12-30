@@ -1,6 +1,6 @@
 name = "xor-power"
 version = "1.0.0"
-defaultTargets = ["XorPower", "Odd", "Length4", "Even"]
+defaultTargets = ["XorPower", "Odd", "Length4", "Even", "Six", "SixB", "SixC", "SixD", "SixE"]
 
 [[lean_lib]]
 name = "XorPower"
@@ -13,3 +13,18 @@ name = "Length4"
 
 [[lean_lib]]
 name = "Even"
+
+[[lean_lib]]
+name = "Six"
+
+[[lean_lib]]
+name = "SixB"
+
+[[lean_lib]]
+name = "SixC"
+
+[[lean_lib]]
+name = "SixD"
+
+[[lean_lib]]
+name = "SixE"

@@ -52,13 +52,13 @@ Along the way: if q is an odd prime power, then f(ℓ, q) = q^k exactly at the l
 | Even n: the bound ℓ(n − 2) + 1 for even ℓ, and ℓ(n − 2) − 1 for ℓ ≡ 2 when n ≥ 8 is a multiple of 4 | yes | Sections 9.1 and 9.2 |
 | Even n: n = 6, 10, 14, … from length L(n) on | yes when q in Section 9.3 is a prime; computer check of the planes for q = 9 and 25 | Section 9.3 |
 | Even n: what a collection reaching ℓ(n − 2) + 1 must look like | **no**, tested on 27 examples | Section 10 |
-| Length 6: f(6, n) = 6(n − 2) − 1 for n = 10, 14, 18, … | **no**; one finite step is an exhaustive search, repeated with a SAT solver | Section 11 |
+| Length 6: f(6, n) = 6(n − 2) − 1 for n = 10, 14, 18, … | yes, except the finite step (Lemma 10), which the Lean proof takes as a hypothesis; that step is an exhaustive search, repeated with a SAT solver | Section 11 |
 | Odd ℓ, even n: the maximum is never ℓ(n − 2) + 1 | **no**, tested on examples | Section 12.1 |
 
-No mathematician has reviewed any of this yet. Sections 4, 11 and 12.1 deserve the closest look, because only I have checked them.
+No mathematician has reviewed any of this yet. Sections 4 and 12.1, and Lemma 10 in Section 11, deserve the closest look, because only I have checked them.
 
 ```sh
-cd lean && lake build       # checks the four Lean files (needs Lean, no extra library)
+cd lean && lake build       # checks the nine Lean files, about two minutes (needs Lean, no extra library)
 python3 verify.py           # checks the finite claims, takes one to two minutes
 python3 verify.py show 5 6  # prints a largest collection for length 5 over 6 symbols
 gcc -O3 -o mc search/mc.c && ./mc 5 5   # complete search: f(5, 5) = 17, about two minutes
@@ -68,7 +68,7 @@ python3 search/length6/families.py   # the finite step of Section 11 again, with
 python3 search/length6/pipeline.py 10 900 3600 0 1   # separate check that f(6, 10) < 49 (194 cases), about an hour
 ```
 
-To trust the Lean part you only need to read the short definitions at the top of [lean/XorPower.lean](lean/XorPower.lean), the two extra definitions `IsPrime` and `len` at the top of [lean/Odd.lean](lean/Odd.lean), and the results at the bottom of each file. The length-4 result, `length_four` at the bottom of [lean/Length4.lean](lean/Length4.lean), uses only the definitions in `XorPower.lean`. So do the results for even n at the bottom of [lean/Even.lean](lean/Even.lean): `upper_even_length`, `multiple_of_four`, `two_mod_four` (which also uses `IsPrime`) and `six_symbols`.
+To trust the Lean part you only need to read the short definitions at the top of [lean/XorPower.lean](lean/XorPower.lean), the two extra definitions `IsPrime` and `len` at the top of [lean/Odd.lean](lean/Odd.lean), and the results at the bottom of each file. The length-4 result, `length_four` at the bottom of [lean/Length4.lean](lean/Length4.lean), uses only the definitions in `XorPower.lean`. So do the results for even n at the bottom of [lean/Even.lean](lean/Even.lean): `upper_even_length`, `multiple_of_four`, `two_mod_four` (which also uses `IsPrime`) and `six_symbols`. The length-6 result, `theorem6_of_L10` at the bottom of [lean/SixE.lean](lean/SixE.lean), assumes `L10`, the three facts of Lemma 10, defined in [lean/SixD.lean](lean/SixD.lean) with its third part `L10c` in [lean/SixC.lean](lean/SixC.lean); these use `freq`, `numF` and `cnt2`, which count strings with given symbols at given places.
 
 ## The idea
 
