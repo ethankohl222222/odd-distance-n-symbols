@@ -23,9 +23,9 @@ Section 9 settles the remaining cases for even n as far as described above (Theo
 
 Section 10 (Theorem 5) describes the collections that reach the bound of Theorem 4 (i). Lean does not check it; [`verify.py`](verify.py) tests it on examples.
 
-Section 11 (Theorem 6) settles length 6 for n = 10, 14, 18, …. Lean does not check it. One finite step is an exhaustive search in [`verify.py`](verify.py).
+Section 11 (Theorem 6) settles length 6 for n = 10, 14, 18, …. Lean checks it in [`lean/Six.lean`](lean/Six.lean) to [`lean/SixE.lean`](lean/SixE.lean), except one finite step (Lemma 10), an exhaustive search in [`verify.py`](verify.py), which the Lean proof takes as a hypothesis.
 
-Section 12.1 (Theorem 7) rules out the value ℓ(n − 2) + 1 for odd ℓ and even n. Lean does not check it.
+Section 12.1 (Theorem 7) rules out the value ℓ(n − 2) + 1 for odd ℓ and even n. Lean checks it in [`lean/Seven.lean`](lean/Seven.lean).
 
 | On this page | In the Lean file |
 |---|---|
@@ -47,6 +47,8 @@ Section 12.1 (Theorem 7) rules out the value ℓ(n − 2) + 1 for odd ℓ and ev
 | Theorem 4 (ii) | `upper_four_two`, `multiple_of_four_two`, and `multiple_of_four` for every length |
 | Theorem 4 (iii) for primes q | `seed`, `glue`, `two_mod_four`; `six_symbols` for n = 6 |
 | Lemmas 5 and 6 | `some_even_place`, `two_families` |
+| Theorem 6 | `theorem6_of_L10` (in `SixE.lean`), assuming Lemma 10 (`L10`) |
+| Theorem 7 | `extend_middle`, `not_middle`, `three_mod_four`, and `seven_ten` for f(7, 10) (in `Seven.lean`) |
 
 ---
 
@@ -635,7 +637,9 @@ Take two symbols a ≠ b at a place p, and let T be the set of strings with a or
 
 Let w = w₁ … w_ℓ. Then g + w = Σ_p 1_p, so w · x = g · x + ℓ = 1 + 1 = 0 for all x ∈ S. That is, w agrees with x at an even number of places, and d(w, x) is odd. As x · x = 1 for x ∈ S, w is not in S. ∎
 
-So for n ≡ 2 (mod 4) and ℓ ≡ 3 (mod 4), f(ℓ, n) is ℓ(n − 2) or ℓ(n − 2) + 2. [`verify.py`](verify.py) tests Theorem 7 on examples. Lean does not check it.
+So for n ≡ 2 (mod 4) and ℓ ≡ 3 (mod 4), f(ℓ, n) is ℓ(n − 2) or ℓ(n − 2) + 2. [`verify.py`](verify.py) tests Theorem 7 on examples.
+
+Lean checks Theorem 7 (`extend_middle` in [`lean/Seven.lean`](lean/Seven.lean)) by a slightly different route, with the tools of Section 9. Suppose two symbols c ≠ c′ occur an even number of times at p. Some symbol occurs an odd number of times there, because K is odd; take as base a string b that has it at p. Then, in the notation of Section 9.2, N_c and N_{c′} are even, so the vectors t_c and t_{c′} of Step 2 are orthogonal to the K − 1 = ℓ(n − 2) vectors vᵢ and have product 1 with each other, which Lemma 6 does not allow. For the distance, Σ_p μ_p(x_p) counts the pairs (y, p) with y_p = x_p, so it is ℓ plus the even numbers ℓ − d(x, y) for y ≠ x, hence odd; and μ_p(x_p) is odd exactly when x_p ≠ w_p, so d(x, w) is odd. `three_mod_four` gives the two values for ℓ ≡ 3 (mod 4), and `seven_ten` says f(7, 10) is 56 or 58.
 
 ### 12.2 Open questions
 
